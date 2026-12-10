@@ -1834,6 +1834,60 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
+  // Anonymous Post-Event Survey Responses
+  // ==========================================
+  let surveyResponses = getCachedData('wkkf_survey_responses');
+
+  function renderSurveyResponses() {
+    const tbody = document.querySelector('#surveyResponsesTable tbody');
+    if (!tbody) return;
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const list = (a) => (Array.isArray(a) && a.length) ? a.map(x => `<span class="tag" style="font-size:0.7rem; margin:1px;">${esc(x)}</span>`).join(' ') : '<span style="color:#94A3B8;">\u2014</span>';
+    const sorted = [...surveyResponses].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.respondentCode || '').localeCompare(b.respondentCode || ''));
+    tbody.innerHTML = sorted.length === 0
+      ? `<tr><td colspan="9" style="text-align:center; color: var(--text-secondary); padding:1rem;">No survey responses entered yet.</td></tr>`
+      : sorted.map(r => `
+        <tr>
+          <td><strong>${esc(r.respondentCode)}</strong></td>
+          <td>${esc(r.eventTopic)}</td>
+          <td>${esc(r.date)}</td>
+          <td>${list(r.roles)}</td>
+          <td>${esc(r.questionsAnswered) || '\u2014'}</td>
+          <td>${list(r.learned)}</td>
+          <td>${list(r.techniques)}</td>
+          <td style="white-space:normal; max-width:220px;">${esc(r.topicsWanted) || '\u2014'}</td>
+          <td>${r.wantsTA === true ? '\u2705 Yes' : r.wantsTA === false ? 'No' : '\u2014'}</td>
+        </tr>`).join('');
+
+    const countEl = document.getElementById('surveyResponseCount');
+    if (countEl) countEl.textContent = `${sorted.length} Response${sorted.length !== 1 ? 's' : ''}`;
+    const sumEl = document.getElementById('surveyResponseSummary');
+    if (sumEl) {
+      const n = sorted.length;
+      const ta = sorted.filter(r => r.wantsTA === true).length;
+      const beg = sorted.filter(r => (r.roles || []).some(x => /beginning/i.test(x))).length;
+      const ans = sorted.filter(r => /^yes$/i.test(r.questionsAnswered || '')).length;
+      const chip = (t) => `<span class="tag tag-primary" style="font-size:0.78rem;">${t}</span>`;
+      sumEl.innerHTML = n === 0 ? '' : [
+        chip(`${beg} / ${n} Beginning Farmers`),
+        chip(`${ans} / ${n} Questions Answered`),
+        chip(`${ta} / ${n} Requested TA`)
+      ].join(' ');
+    }
+  }
+
+  renderSurveyResponses();
+  if (db) {
+    db.collection('wkkf_survey_responses').onSnapshot((snap) => {
+      const live = [];
+      snap.forEach(doc => live.push({ id: doc.id, ...doc.data() }));
+      surveyResponses = live;
+      setCachedData('wkkf_survey_responses', live);
+      renderSurveyResponses();
+    }, (err) => console.warn('Survey responses listener warning:', err));
+  }
+
+  // ==========================================
   // Live Countdown Timers
   // ==========================================
   const timers = document.querySelectorAll('.countdown-timer');
