@@ -344,6 +344,16 @@
               <input type="text" id="r-topic" placeholder="e.g., Soil Health, Wholesale Readiness" required>
             </div>
 
+            <div class="form-group">
+              <label for="r-site">Hosted By</label>
+              <select id="r-site">
+                <option value="">Select...</option>
+                <option value="Sentli">Sentli</option>
+                <option value="UTRGV">UTRGV / Hub of Prosperity</option>
+                <option value="Joint">Joint (UTRGV + Sentli)</option>
+              </select>
+            </div>
+
             <div class="form-row">
               <div class="form-group">
                 <label for="r-registrants">Registrants (Optional)</label>
@@ -545,6 +555,7 @@
                 <tr>
                   <th>Date</th>
                   <th>Type</th>
+                  <th>Hosted By</th>
                   <th>Topic</th>
                   <th>Attendees (3.1)</th>
                   <th>WKKF Eval Outcomes</th>
@@ -1122,6 +1133,7 @@
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>Hosted By</th>
                   <th>Category</th>
                   <th>Event / Focus</th>
                   <th>Attendees / Participants</th>
@@ -1152,6 +1164,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="dashboard.js?v=20261210b"></script>
+  <script src="dashboard.js?v=20261210c"></script>
 </body>
 </html>

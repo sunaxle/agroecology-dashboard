@@ -522,6 +522,22 @@ document.addEventListener('DOMContentLoaded', () => {
     '78586': 'San Benito', '78583': 'Rio Hondo', '78595': 'Sullivan City'
   };
 
+  // Hosting partner: Sentli / UTRGV / Joint (stored value wins, otherwise a labeled guess)
+  const SITE_OPTIONS = ['Sentli', 'UTRGV', 'Joint'];
+  function inferSite(record) {
+    const id = String((record && record.id) || '');
+    if (/fall-festival/i.test(id)) return 'Joint';
+    if (/^(xlsx-|sheet-)/.test(id)) return 'Sentli';
+    return 'UTRGV';
+  }
+  function getSite(record) {
+    return (record && SITE_OPTIONS.includes(record.site)) ? record.site : inferSite(record);
+  }
+  function siteBadge(site, assumed) {
+    const c = { Sentli: ['#FEF3C7', '#92400E'], UTRGV: ['#DBEAFE', '#1E40AF'], Joint: ['#DCFCE7', '#166534'] }[site] || ['#F1F5F9', '#334155'];
+    return `<span class="tag" style="background:${c[0]}; color:${c[1]}; font-weight:600;">${site || '\u2014'}${assumed ? ' ?' : ''}</span>`;
+  }
+
   function getRecordAttendeeCount(record) {
     if (!record) return 0;
     const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
@@ -785,6 +801,11 @@ document.addEventListener('DOMContentLoaded', () => {
       tr.innerHTML = `
         <td>${record.date || 'N/A'}</td>
         <td><span class="tag tag-active">${record.type || 'General'}</span></td>
+        <td>
+          <select class="site-select" data-id="${record.id || ''}" title="${SITE_OPTIONS.includes(record.site) ? 'Hosted by' : 'Assumed \u2014 please confirm'}" style="padding:2px 4px; border-radius:6px; font-size:0.78rem; font-weight:600; border:1px ${SITE_OPTIONS.includes(record.site) ? 'solid var(--border-color)' : 'dashed #F59E0B'}; background:#fff;">
+            ${SITE_OPTIONS.map(o => `<option value="${o}" ${getSite(record) === o ? 'selected' : ''}>${o}</option>`).join('')}
+          </select>
+        </td>
         <td><strong>${record.topic || 'N/A'}</strong></td>
         <td>
           <div title="${namedList || subLabel}"><strong>👤 ${attendeeCount} Attendee${attendeeCount !== 1 ? 's' : ''}</strong></div>
@@ -843,6 +864,29 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
         targetContainer.appendChild(chip);
       }
+    });
+  }
+
+  // Host (Sentli / UTRGV / Joint) change handler
+  if (airtableGridBody) {
+    airtableGridBody.addEventListener('change', async (e) => {
+      const sel = e.target.closest('.site-select');
+      if (!sel) return;
+      const id = sel.getAttribute('data-id');
+      const rec = reports.find(r => r.id === id);
+      if (!rec) { showToast('Could not find that record to update.', 'error'); return; }
+      rec.site = sel.value;
+      setCachedData('wkkf_reports', reports);
+      try {
+        if (db && id) {
+          await db.collection('wkkf_reports').doc(id).set({ site: sel.value }, { merge: true });
+        }
+        showToast(`Marked as ${sel.value}.`, 'success');
+      } catch (err) {
+        console.warn('Site update failed:', err);
+        showToast('Saved locally \u2014 cloud sync pending.', 'warning');
+      }
+      renderReportsGrid();
     });
   }
 
@@ -1063,6 +1107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         registrants: parseOptNum('r-registrants'),
         attendeeCount: computedAttendeeCount,
         attendeeType: document.getElementById('r-attendee-type')?.value || '',
+        site: document.getElementById('r-site')?.value || '',
         zipCounts: (() => {
           const zc = {};
           (document.getElementById('r-zips')?.value || '').split(/[\s,;]+/).forEach(z => {
@@ -1567,6 +1612,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const names = r.attendees ? r.attendees.map(a => a.name).filter(Boolean).join(', ') : '';
         allEntries.push({
           date: r.date || 'N/A',
+          site: getSite(r),
           category: `Activity (${r.type || 'Event'})`,
           focus: r.topic || 'N/A',
           topic: r.topic || '',
@@ -1580,6 +1626,7 @@ document.addEventListener('DOMContentLoaded', () => {
       marketSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
+          site: /sentli/i.test(s.location || '') ? 'Sentli' : 'UTRGV',
           category: 'Market Survey',
           focus: s.location || 'Farmers Market',
           topic: s.location || '',
@@ -1593,6 +1640,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mallSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
+          site: 'UTRGV',
           category: 'MALL Outreach',
           focus: s.location || 'Mobile Lab',
           topic: s.location || '',
@@ -1606,6 +1654,7 @@ document.addEventListener('DOMContentLoaded', () => {
       csaSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
+          site: 'Sentli',
           category: 'CSA Distribution',
           focus: `City: ${s.city || 'N/A'}`,
           topic: s.city || '',
@@ -1619,6 +1668,7 @@ document.addEventListener('DOMContentLoaded', () => {
       farmerSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
+          site: 'Sentli',
           category: 'Farmer 1-on-1 TA',
           focus: s.name || 'Farmer',
           topic: s.name || '',
@@ -1636,12 +1686,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (allEntries.length === 0) {
-        masterLogBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">No master log records available.</td></tr>`;
+        masterLogBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">No master log records available.</td></tr>`;
       } else {
         allEntries.forEach(entry => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${entry.date}</td>
+            <td>${siteBadge(entry.site, false)}</td>
             <td><span class="tag tag-primary">${entry.category}</span></td>
             <td><strong>${entry.focus}</strong></td>
             <td style="max-width: 200px; font-size: 0.8rem;">${entry.participants}</td>
