@@ -538,6 +538,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<span class="tag" style="background:${c[0]}; color:${c[1]}; font-weight:600;">${site || '\u2014'}${assumed ? ' ?' : ''}</span>`;
   }
 
+  // Quantity represented by a survey entry (1 for single entries, N for quick-totals entries)
+  function surveyQty(item) {
+    if (!item) return 0;
+    if (item.summary) return Number(item.count != null ? item.count : item.households) || 0;
+    return 1;
+  }
+
   function getRecordAttendeeCount(record) {
     if (!record) return 0;
     const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
@@ -1185,10 +1192,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const tbody = document.querySelector(`#${tbodyId} tbody`);
     if (tbody) {
       tbody.innerHTML = '';
-      data.forEach(item => tbody.appendChild(rowRenderer(item)));
+      data.forEach((item, i) => {
+        const tr = rowRenderer(item);
+        tr.insertAdjacentHTML('beforeend',
+          `<td>${item.summary ? '\u00d7' + surveyQty(item) : '1'}</td>` +
+          `<td>${siteBadge(item.site || '', false)}</td>` +
+          `<td><button type="button" class="btn-del-survey" data-key="${key}" data-id="${item.id || ''}" data-idx="${i}" title="Delete this entry" style="background:none; border:none; color:#B91C1C; cursor:pointer; font-size:1rem;">\u2715</button></td>`);
+        tbody.appendChild(tr);
+      });
     }
     const countSpan = document.getElementById(countId);
-    if (countSpan) countSpan.textContent = data.length;
+    if (countSpan) countSpan.textContent = data.reduce((n, it) => n + surveyQty(it), 0);
     updateCompiledReport();
   }
 
@@ -1218,6 +1232,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial renders
   renderMarket(); renderMall(); renderCsa(); renderFarmer();
+
+  // Quick Totals / One-at-a-time toggle
+  function setSurveyMode(key, mode) {
+    const ids = { Market: ['formMarketSum', 'formMarket'], Mall: ['formMallSum', 'formMall'], Csa: ['formCsaSum', 'formCsa'], Farmer: ['formFarmerSum', 'formFarmer'] }[key];
+    if (!ids) return;
+    document.getElementById(ids[0]).style.display = mode === 'summary' ? '' : 'none';
+    document.getElementById(ids[1]).style.display = mode === 'single' ? '' : 'none';
+    document.querySelectorAll(`.mode-btn[data-key="${key}"]`).forEach(b => {
+      const on = b.getAttribute('data-mode') === mode;
+      b.style.cssText = `padding:0.4rem 0.8rem; border-radius:8px; font-size:0.8rem; font-weight:600; cursor:pointer; border:1px solid var(--primary-color); background:${on ? 'var(--primary-color)' : '#fff'}; color:${on ? '#fff' : 'var(--primary-color)'};`;
+    });
+  }
+  ['Market', 'Mall', 'Csa', 'Farmer'].forEach(k => setSurveyMode(k, 'summary'));
+  document.addEventListener('click', (e) => {
+    const mb = e.target.closest('.mode-btn');
+    if (mb) setSurveyMode(mb.getAttribute('data-key'), mb.getAttribute('data-mode'));
+  });
+
+  // Delete a survey entry
+  const SURVEY_RENDERERS = { [SURVEY_KEYS.market]: renderMarket, [SURVEY_KEYS.mall]: renderMall, [SURVEY_KEYS.csa]: renderCsa, [SURVEY_KEYS.farmer]: renderFarmer };
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-del-survey');
+    if (!btn) return;
+    if (!confirm('Delete this entry? This cannot be undone.')) return;
+    const key = btn.getAttribute('data-key');
+    const id = btn.getAttribute('data-id');
+    const idx = Number(btn.getAttribute('data-idx'));
+    try {
+      if (db && id) {
+        await db.collection(key).doc(id).delete();
+        showToast('Entry deleted.', 'success');
+      } else {
+        const data = getCachedData(key);
+        data.splice(idx, 1);
+        setCachedData(key, data);
+        SURVEY_RENDERERS[key]();
+        showToast('Entry deleted.', 'success');
+      }
+    } catch (err) {
+      console.warn('Delete failed:', err);
+      showToast('Could not delete (' + (err.code || 'error') + ').', 'error');
+    }
+  });
 
   if (db) {
     const surveyConfigs = [
@@ -1297,7 +1354,8 @@ document.addEventListener('DOMContentLoaded', () => {
     location: document.getElementById('sm-location')?.value || '',
     used: document.getElementById('sm-used')?.value || 'Yes',
     amount: document.getElementById('sm-amount')?.value || '',
-    first: document.getElementById('sm-first')?.value || 'No'
+    first: document.getElementById('sm-first')?.value || 'No',
+    site: document.getElementById('sm-site')?.value || ''
   }), renderMarket);
 
   bindSurveyForm('formMall', SURVEY_KEYS.mall, () => ({
@@ -1305,14 +1363,16 @@ document.addEventListener('DOMContentLoaded', () => {
     location: document.getElementById('sl-location')?.value || '',
     zip: document.getElementById('sl-zip')?.value || '',
     learned: document.getElementById('sl-learned')?.value || 'Yes',
-    materials: document.getElementById('sl-materials')?.value || ''
+    materials: document.getElementById('sl-materials')?.value || '',
+    site: document.getElementById('sl-site')?.value || ''
   }), renderMall);
 
   bindSurveyForm('formCsa', SURVEY_KEYS.csa, () => ({
     date: document.getElementById('sc-date')?.value || new Date().toISOString().split('T')[0],
     city: document.getElementById('sc-city')?.value || '',
     size: document.getElementById('sc-size')?.value || '',
-    enrolled: document.getElementById('sc-enrolled')?.value || 'Yes'
+    enrolled: document.getElementById('sc-enrolled')?.value || 'Yes',
+    site: document.getElementById('sc-site')?.value || ''
   }), renderCsa);
 
   bindSurveyForm('formFarmer', SURVEY_KEYS.farmer, () => ({
@@ -1320,7 +1380,53 @@ document.addEventListener('DOMContentLoaded', () => {
     name: document.getElementById('sf-name')?.value || '',
     size: document.getElementById('sf-size')?.value || '',
     topics: document.getElementById('sf-topics')?.value || '',
-    barriers: document.getElementById('sf-barriers')?.value || ''
+    barriers: document.getElementById('sf-barriers')?.value || '',
+    site: document.getElementById('sf-site')?.value || ''
+  }), renderFarmer);
+
+  // Quick-totals forms
+  const todayIso = () => new Date().toISOString().split('T')[0];
+  bindSurveyForm('formMarketSum', SURVEY_KEYS.market, () => ({
+    date: document.getElementById('sm-s-date')?.value || todayIso(),
+    location: document.getElementById('sm-s-location')?.value || '',
+    used: 'Yes',
+    amount: document.getElementById('sm-s-amount')?.value || '',
+    first: '',
+    count: Number(document.getElementById('sm-s-count')?.value) || 0,
+    summary: true,
+    site: document.getElementById('sm-s-site')?.value || ''
+  }), renderMarket);
+
+  bindSurveyForm('formMallSum', SURVEY_KEYS.mall, () => ({
+    date: document.getElementById('sl-s-date')?.value || todayIso(),
+    location: document.getElementById('sl-s-location')?.value || '',
+    zip: '',
+    learned: 'Yes',
+    materials: document.getElementById('sl-s-materials')?.value || '',
+    count: Number(document.getElementById('sl-s-count')?.value) || 0,
+    summary: true,
+    site: document.getElementById('sl-s-site')?.value || ''
+  }), renderMall);
+
+  bindSurveyForm('formCsaSum', SURVEY_KEYS.csa, () => ({
+    date: document.getElementById('sc-s-date')?.value || todayIso(),
+    city: document.getElementById('sc-s-city')?.value || '',
+    size: '',
+    enrolled: '',
+    households: Number(document.getElementById('sc-s-count')?.value) || 0,
+    summary: true,
+    site: document.getElementById('sc-s-site')?.value || ''
+  }), renderCsa);
+
+  bindSurveyForm('formFarmerSum', SURVEY_KEYS.farmer, () => ({
+    date: document.getElementById('sf-s-date')?.value || todayIso(),
+    name: '(totals)',
+    size: '',
+    topics: document.getElementById('sf-s-topics')?.value || '',
+    barriers: '',
+    count: Number(document.getElementById('sf-s-count')?.value) || 0,
+    summary: true,
+    site: document.getElementById('sf-s-site')?.value || ''
   }), renderFarmer);
 
   // ==========================================
@@ -1492,7 +1598,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 3. SNAP / DUFB Families
-    const snapFamilies = marketSurveys.length;
+    const snapFamilies = marketSurveys.reduce((n, x) => n + surveyQty(x), 0);
     let totalSnapDollars = 0;
     marketSurveys.forEach(s => {
       if (s.amount) {
@@ -1508,7 +1614,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elSnapDollars) elSnapDollars.textContent = `$${totalSnapDollars.toFixed(2)}`;
 
     // 4. MALL Outreach Reach
-    const mallCount = mallSurveys.length;
+    const mallCount = mallSurveys.reduce((n, x) => n + surveyQty(x), 0);
     const mallLocations = new Set();
     mallSurveys.forEach(s => {
       if (s.location) mallLocations.add(s.location.trim().toLowerCase());
@@ -1525,12 +1631,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let totalCsaHouseholds = 0;
     csaSurveys.forEach(s => {
       if (s.city) csaCities.add(s.city.trim().toLowerCase());
-      if (s.size) {
-        const val = parseInt(s.size, 10);
-        if (!isNaN(val)) totalCsaHouseholds += val;
-      } else {
-        totalCsaHouseholds += 1;
-      }
+      totalCsaHouseholds += s.summary ? (Number(s.households) || 0) : 1;
     });
     const elCsaCities = document.getElementById('kpi-csa-cities');
     const elCsaBar = document.getElementById('kpi-csa-bar');
@@ -1540,7 +1641,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elCsaHouseholds) elCsaHouseholds.textContent = totalCsaHouseholds;
 
     // 6. Farmer TA
-    const farmerCount = farmerSurveys.length;
+    const farmerCount = farmerSurveys.reduce((n, x) => n + surveyQty(x), 0);
     const elFarmerCount = document.getElementById('kpi-farmer-count');
     const elFarmerBar = document.getElementById('kpi-farmer-bar');
     if (elFarmerCount) elFarmerCount.textContent = farmerCount;
@@ -1570,15 +1671,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       marketSurveys.forEach(s => {
         const m = formatMonthName(s.date);
-        if (monthsMap[m]) monthsMap[m].snap += 1;
+        if (monthsMap[m]) monthsMap[m].snap += surveyQty(s);
       });
       mallSurveys.forEach(s => {
         const m = formatMonthName(s.date);
-        if (monthsMap[m]) monthsMap[m].mall += 1;
+        if (monthsMap[m]) monthsMap[m].mall += surveyQty(s);
       });
       farmerSurveys.forEach(s => {
         const m = formatMonthName(s.date);
-        if (monthsMap[m]) monthsMap[m].farmer += 1;
+        if (monthsMap[m]) monthsMap[m].farmer += surveyQty(s);
       });
 
       const monthList = Object.values(monthsMap).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
@@ -1626,12 +1727,12 @@ document.addEventListener('DOMContentLoaded', () => {
       marketSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
-          site: /sentli/i.test(s.location || '') ? 'Sentli' : 'UTRGV',
+          site: s.site || (/sentli/i.test(s.location || '') ? 'Sentli' : 'UTRGV'),
           category: 'Market Survey',
           focus: s.location || 'Farmers Market',
           topic: s.location || '',
-          participants: `SNAP/DUFB Used: ${s.used || 'Yes'}`,
-          details: `Amount: $${s.amount || '0'} | First-time: ${s.first || 'No'}`,
+          participants: s.summary ? `${surveyQty(s)} families used SNAP/Double Up` : `SNAP/DUFB Used: ${s.used || 'Yes'}`,
+          details: s.summary ? `Total redeemed: $${s.amount || '0'}` : `Amount: $${s.amount || '0'} | First-time: ${s.first || 'No'}`,
           photoLink: '',
           photos: []
         });
@@ -1640,11 +1741,11 @@ document.addEventListener('DOMContentLoaded', () => {
       mallSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
-          site: 'UTRGV',
+          site: s.site || 'UTRGV',
           category: 'MALL Outreach',
           focus: s.location || 'Mobile Lab',
           topic: s.location || '',
-          participants: `Zip: ${s.zip || 'N/A'}`,
+          participants: s.summary ? `${surveyQty(s)} people reached` : `Zip: ${s.zip || 'N/A'}`,
           details: `Learned: ${s.learned || 'Yes'} | Materials: ${s.materials || 'None'}`,
           photoLink: '',
           photos: []
@@ -1654,12 +1755,12 @@ document.addEventListener('DOMContentLoaded', () => {
       csaSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
-          site: 'Sentli',
+          site: s.site || 'Sentli',
           category: 'CSA Distribution',
           focus: `City: ${s.city || 'N/A'}`,
           topic: s.city || '',
-          participants: `Household Size: ${s.size || 'N/A'}`,
-          details: `SNAP/WIC: ${s.enrolled || 'Yes'}`,
+          participants: s.summary ? `${surveyQty(s)} households served` : `Household Size: ${s.size || 'N/A'}`,
+          details: s.summary ? 'Quick totals entry' : `SNAP/WIC: ${s.enrolled || 'Yes'}`,
           photoLink: '',
           photos: []
         });
@@ -1668,11 +1769,11 @@ document.addEventListener('DOMContentLoaded', () => {
       farmerSurveys.forEach(s => {
         allEntries.push({
           date: s.date || 'N/A',
-          site: 'Sentli',
+          site: s.site || 'Sentli',
           category: 'Farmer 1-on-1 TA',
           focus: s.name || 'Farmer',
           topic: s.name || '',
-          participants: `Op Size: ${s.size || 'N/A'}`,
+          participants: s.summary ? `${surveyQty(s)} farmers assisted` : `Op Size: ${s.size || 'N/A'}`,
           details: `Topics: ${s.topics || 'Wholesale'} | Barriers: ${s.barriers || 'None'}`,
           photoLink: '',
           photos: []

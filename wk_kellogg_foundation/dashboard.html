@@ -65,6 +65,12 @@
           Recruitment PR
         </a>
       </li>
+      <li>
+        <a href="#howto" class="nav-link" data-target="howto-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+          How To Use &amp; Data Guide
+        </a>
+      </li>
     </ul>
 
     <div data-staff-only="flex" style="display: none; margin-top: auto; padding-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.1); font-size: 0.78rem; color: #b7e4c7; flex-direction: column; gap: 6px;">
@@ -595,7 +601,31 @@
             <div class="card" style="margin-bottom: 2rem;">
               <h3>Market Incentives Usage</h3>
               <p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem;">Goal: 30 families using SNAP/Double-Up Food Bucks.</p>
-              <form id="formMarket">
+              <div class="entry-mode-toggle" data-key="Market" style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+<button type="button" class="mode-btn" data-key="Market" data-mode="summary">&#9889; Quick Totals (recommended)</button>
+<button type="button" class="mode-btn" data-key="Market" data-mode="single">&#9997;&#65039; One Entry at a Time</button>
+</div>
+<p class="text-secondary" style="font-size:0.8rem; margin-bottom:0.75rem;">Enter the totals for a market day or a week. Example: "62 families used SNAP/Double Up, $1,400 total redeemed." Count each family once.</p>
+<form id="formMarketSum" class="summary-form">
+<div class="form-row">
+<div class="form-group"><label>Date (or last day of the week)</label><input type="date" id="sm-s-date" required></div>
+<div class="form-group"><label>Location</label><select id="sm-s-location"><option value="Sentli Farmers Market">Sentli Farmers Market</option><option value="Hub of Prosperity">Hub of Prosperity</option><option value="Other">Other</option></select></div>
+</div>
+<div class="form-row">
+<div class="form-group"><label>Families who used SNAP / Double Up</label><input type="number" id="sm-s-count" min="1" required placeholder="e.g. 62"></div>
+<div class="form-group"><label>Total $ redeemed (optional)</label><input type="number" id="sm-s-amount" min="0" step="0.01" placeholder="e.g. 1400.00"></div>
+</div>
+<div class="form-group">
+<label>Hosted By</label>
+<select id="sm-s-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Totals</button>
+</form>
+<form id="formMarket" class="single-form" style="display:none;">
                 <div class="form-row">
                   <div class="form-group">
                     <label>Date</label>
@@ -630,13 +660,21 @@
                     <option value="No">No</option>
                   </select>
                 </div>
-                <button type="submit" class="btn-submit">Save Survey</button>
+                <div class="form-group">
+<label>Hosted By</label>
+<select id="sm-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Survey</button>
               </form>
             </div>
             <div class="card">
-              <h3 style="margin-bottom: 1rem;">Collected Surveys: <span id="count-market" class="tag tag-primary">0</span></h3>
+              <h3 style="margin-bottom: 1rem;">Entries Collected: <span id="count-market" class="tag tag-primary">0</span></h3>
               <table class="data-grid" id="gridMarket">
-                <thead><tr><th>Date</th><th>Location</th><th>SNAP/DUFB</th><th>Amount</th><th>First Time</th></tr></thead>
+                <thead><tr><th>Date</th><th>Location</th><th>SNAP/DUFB</th><th>Amount</th><th>First Time</th><th>Qty</th><th>Hosted By</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -647,7 +685,31 @@
             <div class="card" style="margin-bottom: 2rem;">
               <h3>MALL Outreach Demographics</h3>
               <p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem;">Goal: 80 individuals learn where to purchase fresh produce.</p>
-              <form id="formMall">
+              <div class="entry-mode-toggle" data-key="Mall" style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+<button type="button" class="mode-btn" data-key="Mall" data-mode="summary">&#9889; Quick Totals (recommended)</button>
+<button type="button" class="mode-btn" data-key="Mall" data-mode="single">&#9997;&#65039; One Entry at a Time</button>
+</div>
+<p class="text-secondary" style="font-size:0.8rem; margin-bottom:0.75rem;">Enter the total number of people reached at one MALL visit. Example: "Edinburg High School, 34 people reached."</p>
+<form id="formMallSum" class="summary-form">
+<div class="form-row">
+<div class="form-group"><label>Date</label><input type="date" id="sl-s-date" required></div>
+<div class="form-group"><label>School / Center Name</label><input type="text" id="sl-s-location" required placeholder="e.g. Edinburg High School"></div>
+</div>
+<div class="form-row">
+<div class="form-group"><label>People reached</label><input type="number" id="sl-s-count" min="1" required placeholder="e.g. 34"></div>
+<div class="form-group"><label>Materials handed out (optional)</label><input type="text" id="sl-s-materials" placeholder="Recipes, market guides..."></div>
+</div>
+<div class="form-group">
+<label>Hosted By</label>
+<select id="sl-s-site">
+<option value="Sentli">Sentli</option>
+<option value="UTRGV" selected>UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Totals</button>
+</form>
+<form id="formMall" class="single-form" style="display:none;">
                 <div class="form-row">
                   <div class="form-group">
                     <label>Date</label>
@@ -675,13 +737,21 @@
                   <label>Materials Distributed</label>
                   <input type="text" id="sl-materials" placeholder="e.g. Recipes, Market Guides">
                 </div>
-                <button type="submit" class="btn-submit">Save Survey</button>
+                <div class="form-group">
+<label>Hosted By</label>
+<select id="sl-site">
+<option value="Sentli">Sentli</option>
+<option value="UTRGV" selected>UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Survey</button>
               </form>
             </div>
             <div class="card">
-              <h3 style="margin-bottom: 1rem;">Collected Surveys: <span id="count-mall" class="tag tag-primary">0</span></h3>
+              <h3 style="margin-bottom: 1rem;">Entries Collected: <span id="count-mall" class="tag tag-primary">0</span></h3>
               <table class="data-grid" id="gridMall">
-                <thead><tr><th>Date</th><th>Location</th><th>Zip</th><th>Learned?</th><th>Materials</th></tr></thead>
+                <thead><tr><th>Date</th><th>Location</th><th>Zip</th><th>Learned?</th><th>Materials</th><th>Qty</th><th>Hosted By</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -692,7 +762,28 @@
             <div class="card" style="margin-bottom: 2rem;">
               <h3>CSA Distribution Reach</h3>
               <p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem;">Goal: Distribution across 5 cities for low-income families.</p>
-              <form id="formCsa">
+              <div class="entry-mode-toggle" data-key="Csa" style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+<button type="button" class="mode-btn" data-key="Csa" data-mode="summary">&#9889; Quick Totals (recommended)</button>
+<button type="button" class="mode-btn" data-key="Csa" data-mode="single">&#9997;&#65039; One Entry at a Time</button>
+</div>
+<p class="text-secondary" style="font-size:0.8rem; margin-bottom:0.75rem;">Enter households served per city for a delivery cycle or a month. Example: "McAllen, 22 households." Add one entry per city.</p>
+<form id="formCsaSum" class="summary-form">
+<div class="form-row">
+<div class="form-group"><label>Date (end of cycle / month)</label><input type="date" id="sc-s-date" required></div>
+<div class="form-group"><label>City</label><input type="text" id="sc-s-city" required placeholder="e.g. McAllen"></div>
+</div>
+<div class="form-group"><label>Households served</label><input type="number" id="sc-s-count" min="1" required placeholder="e.g. 22"></div>
+<div class="form-group">
+<label>Hosted By</label>
+<select id="sc-s-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Totals</button>
+</form>
+<form id="formCsa" class="single-form" style="display:none;">
                 <div class="form-row">
                   <div class="form-group">
                     <label>Date</label>
@@ -716,13 +807,21 @@
                     </select>
                   </div>
                 </div>
-                <button type="submit" class="btn-submit">Save Survey</button>
+                <div class="form-group">
+<label>Hosted By</label>
+<select id="sc-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Survey</button>
               </form>
             </div>
             <div class="card">
-              <h3 style="margin-bottom: 1rem;">Collected Surveys: <span id="count-csa" class="tag tag-primary">0</span></h3>
+              <h3 style="margin-bottom: 1rem;">Entries Collected: <span id="count-csa" class="tag tag-primary">0</span></h3>
               <table class="data-grid" id="gridCsa">
-                <thead><tr><th>Date</th><th>City</th><th>HH Size</th><th>SNAP/WIC</th></tr></thead>
+                <thead><tr><th>Date</th><th>City</th><th>HH Size</th><th>SNAP/WIC</th><th>Qty</th><th>Hosted By</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -733,15 +832,36 @@
             <div class="card" style="margin-bottom: 2rem;">
               <h3>Farmer Technical Assistance</h3>
               <p class="text-secondary" style="font-size: 0.85rem; margin-bottom: 1rem;">Goal: 10 limited-resource farmers on wholesale readiness.</p>
-              <form id="formFarmer">
+              <div class="entry-mode-toggle" data-key="Farmer" style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+<button type="button" class="mode-btn" data-key="Farmer" data-mode="summary">&#9889; Quick Totals (recommended)</button>
+<button type="button" class="mode-btn" data-key="Farmer" data-mode="single">&#9997;&#65039; One Entry at a Time</button>
+</div>
+<p class="text-secondary" style="font-size:0.8rem; margin-bottom:0.75rem;">Enter how many farmers you helped one-on-one in a period. Example: "4 farmers, topics: wholesale pricing, GAP food safety." Do not enter farmer names.</p>
+<form id="formFarmerSum" class="summary-form">
+<div class="form-row">
+<div class="form-group"><label>Date (end of period)</label><input type="date" id="sf-s-date" required></div>
+<div class="form-group"><label>Farmers assisted</label><input type="number" id="sf-s-count" min="1" required placeholder="e.g. 4"></div>
+</div>
+<div class="form-group"><label>Topics covered</label><input type="text" id="sf-s-topics" required placeholder="Wholesale pricing, GAP, marketing..."></div>
+<div class="form-group">
+<label>Hosted By</label>
+<select id="sf-s-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Totals</button>
+</form>
+<form id="formFarmer" class="single-form" style="display:none;">
                 <div class="form-row">
                   <div class="form-group">
                     <label>Date</label>
                     <input type="date" id="sf-date" required>
                   </div>
                   <div class="form-group">
-                    <label>Farmer Name</label>
-                    <input type="text" id="sf-name" placeholder="Full Name" required>
+                    <label>Farmer Code or Initials (no full names)</label>
+                    <input type="text" id="sf-name" placeholder="e.g. F-001" required>
                   </div>
                 </div>
                 <div class="form-row">
@@ -758,13 +878,21 @@
                   <label>Key Barriers Identified</label>
                   <textarea id="sf-barriers" rows="2" placeholder="Lack of transport, GAP certification..."></textarea>
                 </div>
-                <button type="submit" class="btn-submit">Save Survey</button>
+                <div class="form-group">
+<label>Hosted By</label>
+<select id="sf-site">
+<option value="Sentli" selected>Sentli</option>
+<option value="UTRGV">UTRGV / Hub of Prosperity</option>
+<option value="Joint">Joint (UTRGV + Sentli)</option>
+</select>
+</div>
+<button type="submit" class="btn-submit">Save Survey</button>
               </form>
             </div>
             <div class="card">
-              <h3 style="margin-bottom: 1rem;">Collected Surveys: <span id="count-farmer" class="tag tag-primary">0</span></h3>
+              <h3 style="margin-bottom: 1rem;">Entries Collected: <span id="count-farmer" class="tag tag-primary">0</span></h3>
               <table class="data-grid" id="gridFarmer">
-                <thead><tr><th>Date</th><th>Farmer Name</th><th>Op Size</th><th>Topics</th><th>Barriers</th></tr></thead>
+                <thead><tr><th>Date</th><th>Farmer Code</th><th>Op Size</th><th>Topics</th><th>Barriers</th><th>Qty</th><th>Hosted By</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -900,6 +1028,137 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- HOW TO USE / DATA GUIDE VIEW -->
+      <section id="howto-view" class="view-section">
+        <header class="section-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h2>How To Use This Dashboard &amp; Collect the Data</h2>
+            <p>A plain-language guide for the Hub and Sentli teams: where the numbers come from on the farm, who collects them, and where to enter them.</p>
+          </div>
+          <button type="button" class="btn-secondary" onclick="window.print()">🖨️ Print This Guide</button>
+        </header>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.5rem;">1. The big picture</h3>
+          <p style="line-height:1.7;">The grant asks us to prove what happened: how many people we trained, how many families used SNAP/Double Up, how many farmers we helped, and who we reached. This dashboard is where those proofs live. <strong>It does not create the data. The farm does.</strong> The dashboard just adds it up so the final report is not a scramble.</p>
+          <div style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:10px; padding:1rem; margin-top:0.75rem; font-weight:600; line-height:1.9;">
+            Something happens on the farm &nbsp;→&nbsp; a paper sheet or tally captures it &nbsp;→&nbsp; someone types it in within 48 hours &nbsp;→&nbsp; the Compiled Grant Report counts it automatically
+          </div>
+          <p class="text-secondary" style="font-size:0.85rem; margin-top:0.75rem;">The paper sheet is the real record. Keep every original in a locked folder or private drive. The dashboard is public, so it only holds counts and codes, never names, emails or phone numbers.</p>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">2. Where the data comes from on the farm</h3>
+          <div class="table-responsive">
+            <table class="data-grid" style="font-size:0.85rem;">
+              <thead><tr><th>What happens</th><th>What you capture in the moment</th><th>Who</th><th>Where it goes in the dashboard</th><th>Grant number it moves</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Workshop, field day, farm tour, school trip</strong></td><td>Sign-in sheet at the entrance (name, email, ZIP). A short feedback survey on a clipboard at the end. A few phone photos.</td><td>Event lead, with one helper at the sign-in table</td><td><strong>Reporting Portal</strong> → Submit New Record</td><td>On-site trainings, attendees, graduates, beginner/underserved counts</td></tr>
+                <tr><td><strong>Farmers' market day</strong></td><td>A tick-mark or clicker count of customers. At close, the SNAP / Double Up total for the day from your token or POS records.</td><td>Market manager</td><td><strong>Reporting Portal</strong> for the event, plus <strong>Target Surveys → Market Incentives → Quick Totals</strong></td><td>Markets held, families served, SNAP/Double Up families and dollars</td></tr>
+                <tr><td><strong>CSA / Farm2Go pickup or delivery cycle</strong></td><td>The delivery or pickup list: count households per city.</td><td>CSA coordinator</td><td><strong>Target Surveys → CSA Distribution → Quick Totals</strong> (one entry per city)</td><td>Cities reached (goal 5), households served</td></tr>
+                <tr><td><strong>MALL (mobile lab) visit to a school or center</strong></td><td>Clipboard sign-in or a head count, plus how many handouts (recipes, market guides) you gave out.</td><td>UTRGV MALL staff</td><td><strong>Target Surveys → MALL Demographics → Quick Totals</strong></td><td>People reached (goal 80), sites (goal 4)</td></tr>
+                <tr><td><strong>One-on-one help for a farmer</strong> (visit or call)</td><td>A 3-line note right after: date, topic, main barrier. Use a code like F-001, not the farmer's name.</td><td>Whoever gave the help</td><td><strong>Target Surveys → Farmer TA</strong> (one entry, or monthly totals)</td><td>Farmers assisted (goal 10)</td></tr>
+                <tr><td><strong>Anything with photos</strong></td><td>Take photos on your phone at the event (people working, handouts, signage).</td><td>Anyone present</td><td>Attach in the <strong>Reporting Portal</strong> form (it shrinks them for you)</td><td>Evidence for the report</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">3. What it looks like in real life</h3>
+
+          <h4 style="margin:0.75rem 0 0.35rem;">🥬 A Saturday farmers' market</h4>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li><strong>Before:</strong> Put a printed sign-in clipboard and a tally sheet at the info table. Decide who is the "data person" for the day.</li>
+            <li><strong>During:</strong> Make a tick mark for each customer. Each time someone pays with SNAP or Double Up, the cashier counts them as one family.</li>
+            <li><strong>At close (5 minutes):</strong> Write the day's totals at the bottom of the tally sheet: customers, SNAP/Double Up families, dollars redeemed. Snap a photo of the sheet as a backup.</li>
+            <li><strong>Within 48 hours:</strong> Log the market in the Reporting Portal (type: Farmers Market, headcount) and add the SNAP/Double Up totals under Target Surveys → Market Incentives → Quick Totals.</li>
+          </ul>
+
+          <h4 style="margin:1rem 0 0.35rem;">🧑‍🌾 A workshop</h4>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li><strong>Before:</strong> Pre-print the sign-in sheet with the event name and date written at the top. Print the feedback survey with the event name on it too.</li>
+            <li><strong>At the door:</strong> Everyone signs in (name, email, ZIP). Staff and volunteers sign a separate line or the back, so they are not counted as participants.</li>
+            <li><strong>At the end:</strong> Hand out the survey. Ask them to mark how many of your events they have attended. That one question is what tells us who is on track to graduate.</li>
+            <li><strong>Within 48 hours:</strong> Reporting Portal → Submit New Record. Enter the headcount, type, who hosted, the ZIP list from the sheet, and the survey counts. Upload photos.</li>
+          </ul>
+
+          <h4 style="margin:1rem 0 0.35rem;">🚌 A MALL school visit</h4>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li>Count the people reached and the handouts given out. Teachers can do a quick head count.</li>
+            <li>Afterward enter one Quick Totals line: school name, people reached, materials.</li>
+          </ul>
+
+          <h4 style="margin:1rem 0 0.35rem;">🤝 A farmer visit</h4>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li>Right after you leave, jot down the date, the topic (pricing, GAP, transport), and the biggest barrier. Give the farmer a code (F-001) and keep the name key on paper, not in the dashboard.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">4. How to enter it (step by step)</h3>
+          <p style="font-weight:600;">A. Log an event (workshop, field day, market, festival)</p>
+          <ol style="margin-left:1.5rem; line-height:1.8; margin-bottom:1rem;">
+            <li>Open <strong>Reporting Portal</strong> in the left menu.</li>
+            <li>Fill in <strong>Date</strong>, <strong>Activity Type</strong>, <strong>Topic</strong>, and <strong>Hosted By</strong> (Sentli, UTRGV, or Joint).</li>
+            <li>Enter <strong>Total Attendees</strong> (the real headcount) and <strong>Attendee Type</strong> (P participants, S students, C community).</li>
+            <li>Optional but valuable: open the <strong>WKKF Evaluation counts</strong> box and enter how many people reported each outcome on the survey.</li>
+            <li>Paste the <strong>ZIP codes</strong> from the sign-in sheet in the ZIP box. Only counts are saved, never tied to a name.</li>
+            <li>Add the story in a sentence or two (what happened, who was there, was it bilingual?) and attach photos. Press <strong>Submit Record</strong>.</li>
+          </ol>
+          <p style="font-weight:600;">B. Enter survey totals (markets, CSA, MALL, farmer help)</p>
+          <ol style="margin-left:1.5rem; line-height:1.8; margin-bottom:1rem;">
+            <li>Open <strong>Target Surveys</strong> and choose the sub-tab that matches.</li>
+            <li>Leave <strong>Quick Totals</strong> selected. Enter the date, location, number, and who hosted. Press <strong>Save Totals</strong>.</li>
+            <li>Use <strong>One Entry at a Time</strong> only if you want to record individual details, such as a single market customer.</li>
+          </ol>
+          <p style="font-weight:600;">C. Fix a mistake</p>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li><strong>Target Surveys entry:</strong> click the red ✕ at the end of the row, then enter it again correctly.</li>
+            <li><strong>Reporting Portal event:</strong> you can change <strong>Hosted By</strong> in the table. Other fixes (a wrong number or date) need Desi, so message him with the event name.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">5. The rules that keep the numbers honest</h3>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li><strong>Count each family once.</strong> If the same family uses Double Up on three Saturdays, they are one family for the "30 families" goal. For a weekly total, only count families that are new to the program that week, or note that a family is a repeat.</li>
+            <li><strong>Staff and volunteers are not participants.</strong> Do not include the team in attendee counts.</li>
+            <li><strong>Graduates need 5 sessions or 10+ hours.</strong> That is why we ask "how many events have you attended?" on every survey.</li>
+            <li><strong>Enter within 48 hours.</strong> Memory fades fast, and paper gets lost.</li>
+            <li><strong>Privacy:</strong> No full names, emails, or phone numbers go into the dashboard. ZIPs and totals are fine. Keep the paper in a private folder.</li>
+            <li><strong>Mark who hosted it.</strong> Sentli, UTRGV, or Joint, so each partner's work is visible.</li>
+            <li><strong>Bilingual:</strong> The grant requires English and Spanish with live interpretation. Mention it in the story of every event it applied to.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.75rem;">6. Weekly rhythm</h3>
+          <div class="table-responsive">
+            <table class="data-grid" style="font-size:0.85rem;">
+              <thead><tr><th>When</th><th>Who</th><th>Do this</th></tr></thead>
+              <tbody>
+                <tr><td>Day of event</td><td>Event lead</td><td>Collect sign-ins, surveys, tally, photos. Put paper in the folder.</td></tr>
+                <tr><td>Within 48 hours</td><td>Event lead or data person</td><td>Enter it in the dashboard (Section 4).</td></tr>
+                <tr><td>Every Monday</td><td>Desi</td><td>Check the Compiled Grant Report for gaps and missing photos or ZIPs.</td></tr>
+                <tr><td>End of each month</td><td>Sentli and Hub leads</td><td>Enter market, SNAP/Double Up, CSA and farmer-help totals using Quick Totals.</td></tr>
+                <tr><td>Each quarter</td><td>Everyone</td><td>Join a 30-minute review: what is on track, what is behind, what the spring needs.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:0.75rem;">7. Where to find the numbers afterwards</h3>
+          <ul style="margin-left:1.5rem; line-height:1.8;">
+            <li><strong>Compiled Grant Report:</strong> the goal cards, the 19-column outcomes table, survey responses, where participants live (ZIP codes), the month-by-month table, and the master log.</li>
+            <li><strong>Month-by-Month Calendar:</strong> the plan for each season, with the events you've logged shown under it.</li>
+            <li><strong>Export buttons:</strong> download everything as a spreadsheet for the report to the Foundation.</li>
+          </ul>
+          <p class="text-secondary" style="font-size:0.85rem; margin-top:0.75rem;">Not yet tracked here: the number of local producers selling to the CSA (goal 8+). Keep that list on paper for now.</p>
         </div>
       </section>
 
@@ -1164,6 +1423,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-  <script src="dashboard.js?v=20261210c"></script>
+  <script src="dashboard.js?v=20261210d"></script>
 </body>
 </html>
