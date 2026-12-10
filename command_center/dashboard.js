@@ -1213,6 +1213,9 @@ document.addEventListener('DOMContentLoaded', () => {
           status: r.status || 'Completed',
           programs: Array.isArray(r.programs) ? r.programs : ['KELLOGG', 'HUB'],
           attendees: Array.isArray(r.attendees) ? r.attendees : [],
+          attendeeCount: Number(r.attendeeCount) || 0,
+          registrants: Number(r.registrants) || 0,
+          evalMetrics: r.evalMetrics || null,
           photoLink: r.photoLink || '',
           photos: Array.isArray(r.photos) ? r.photos : [],
           fieldNotes: Array.isArray(r.fieldNotes) ? r.fieldNotes : [],
@@ -1366,7 +1369,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     container.innerHTML = filtered.slice(0, 12).map(item => {
-      const attCount = Array.isArray(item.attendees) ? item.attendees.length : 0;
+      const namedLen = Array.isArray(item.attendees) ? item.attendees.length : 0;
+      const attCount = Math.max(Number(item.attendeeCount) || 0, namedLen);
       const coworkersStr = Array.isArray(item.coworkers) ? item.coworkers.join(', ') : (item.coworkers || 'Agroecology Team');
       const thumbHtml = (item.photos && item.photos.length > 0)
         ? `<img src="${item.photos[0]}" class="table-thumbnail" style="width:56px; height:56px;" onclick="event.stopPropagation(); openLightbox('${item.photos[0]}', '${(item.topic || '').replace(/'/g, "\\'")}')" alt="Photo">`
@@ -2611,7 +2615,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const kelloggRecords = unifiedRecords.filter(r => Array.isArray(r.programs) && r.programs.includes('KELLOGG'));
     let kelloggAttendees = 0;
     kelloggRecords.forEach(r => {
-      kelloggAttendees += (Array.isArray(r.attendees) ? r.attendees.length : 0);
+      const namedLen = Array.isArray(r.attendees) ? r.attendees.length : 0;
+      kelloggAttendees += Math.max(Number(r.attendeeCount) || 0, namedLen);
     });
     const kChk = getKelloggChecklistStats();
 

@@ -329,10 +329,12 @@
                 <select id="r-type" required>
                   <option value="">Select Type...</option>
                   <option value="Workshop">Workshop</option>
-                  <option value="Field Day">Field Day</option>
+                  <option value="Field Day">Field Day / Field Trip</option>
+                  <option value="Farm Visit">Farm Visit / Tour</option>
                   <option value="Technical Assistance">1-on-1 Technical Assistance</option>
                   <option value="Food Festival">Farm-to-Family Food Festival</option>
                   <option value="Farmers Market">Farmers Market</option>
+                  <option value="Community Outreach">Community Outreach / Gathering</option>
                 </select>
               </div>
             </div>
@@ -340,6 +342,26 @@
             <div class="form-group">
               <label>Topic / Theme</label>
               <input type="text" id="r-topic" placeholder="e.g., Soil Health, Wholesale Readiness" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="r-registrants">Registrants (Optional)</label>
+                <input type="number" id="r-registrants" min="0" placeholder="e.g., 17">
+              </div>
+              <div class="form-group">
+                <label for="r-attendee-count">Total Attendees (3.1 Headcount)</label>
+                <input type="number" id="r-attendee-count" min="0" placeholder="Auto-counted or enter headcount">
+              </div>
+              <div class="form-group">
+                <label for="r-attendee-type">Attendee Type</label>
+                <select id="r-attendee-type">
+                  <option value="">Select...</option>
+                  <option value="P">P — Participants / Growers</option>
+                  <option value="S">S — Students</option>
+                  <option value="C">C — Community</option>
+                </select>
+              </div>
             </div>
 
           <div class="form-group">
@@ -384,6 +406,68 @@
               </select>
             </div>
           </div>
+
+          <details style="margin-bottom: 1rem; background: #F8FAFC; border: 1px solid var(--border-color); border-radius: 8px; padding: 0.75rem 1rem;">
+            <summary style="cursor: pointer; font-weight: 600; font-size: 0.88rem; color: var(--primary-color);">📊 WKKF Evaluation &amp; Outcome Counts (1.2.1 – 6.5, Optional)</summary>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 0.65rem; margin-top: 0.85rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Underserved (1.2.2)</label>
+                <input type="number" id="r-eval-underserved" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Beginner Farmers (1.2.1)</label>
+                <input type="number" id="r-eval-beginner" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Regenerative Tech (5.2)</label>
+                <input type="number" id="r-eval-regen" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Good Nutrition (6.5)</label>
+                <input type="number" id="r-eval-nutrition" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Sustainable Ag (6.4)</label>
+                <input type="number" id="r-eval-sustag" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Gained Knowledge</label>
+                <input type="number" id="r-eval-knowledge" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Questions Answered</label>
+                <input type="number" id="r-eval-questions" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">New Connections</label>
+                <input type="number" id="r-eval-connections" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">1st Time Attendee</label>
+                <input type="number" id="r-eval-freq-first" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Attended 1–2 Events</label>
+                <input type="number" id="r-eval-freq-1to2" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Attended 3–5 Events</label>
+                <input type="number" id="r-eval-freq-3to5" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Attended 6+ Events</label>
+                <input type="number" id="r-eval-freq-6plus" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Digital / Google Evals</label>
+                <input type="number" id="r-eval-digital" min="0" placeholder="0">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label style="font-size: 0.75rem;">Paper Evals</label>
+                <input type="number" id="r-eval-paper" min="0" placeholder="0">
+              </div>
+            </div>
+          </details>
 
           <div class="form-group">
             <label>Impact Story / Key Takeaways</label>
@@ -441,6 +525,9 @@
                   <option value="spring-2027">Spring 2027 (Mar - May)</option>
                   <option value="summer-2027">Summer 2027 (Jun - Aug)</option>
                 </select>
+                <input type="file" id="importExcelInput" accept=".xlsx,.xls,.csv" style="display: none;">
+                <button type="button" id="btnImportExcel" class="btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; cursor: pointer;">📤 Import Excel (.xlsx)</button>
+                <a href="./Kellog_Grant_Deliverables.xlsx" download class="btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center;">📄 Deliverables .xlsx</a>
                 <button type="button" id="btnExportReportsCsv" class="btn-secondary btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; cursor: pointer;">📥 Export CSV</button>
               </div>
             </div>
@@ -453,7 +540,8 @@
                   <th>Date</th>
                   <th>Type</th>
                   <th>Topic</th>
-                  <th>Attendees</th>
+                  <th>Attendees (3.1)</th>
+                  <th>WKKF Eval Outcomes</th>
                   <th>Status</th>
                   <th>Story/Notes</th>
                   <th>Photo Album</th>
@@ -892,6 +980,57 @@
           </div>
         </div>
 
+        <!-- WKKF Grant Deliverables & Evaluation Outcome Matrix (Imported from Excel + Live Portal) -->
+        <div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <h3 style="margin-bottom: 0.35rem;">📊 WKKF Grant Deliverables &amp; Evaluation Outcome Matrix (1.2.1 – 6.5)</h3>
+              <p class="text-secondary" style="font-size: 0.85rem; margin: 0;">Live roll-up of W.K. Kellogg Foundation indicator metrics across Sentli Center &amp; UTRGV Hub of Prosperity events, evaluations, and repeat cohort tracking.</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <a href="./Kellog_Grant_Deliverables.xlsx" download class="btn-secondary btn-sm" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; text-decoration: none;">📥 Download Source Excel (.xlsx)</a>
+            </div>
+          </div>
+
+          <div id="wkkfOutcomeSummaryStrip" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+            <!-- Populated via JS -->
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-grid" id="wkkfOutcomeMatrixTable" style="font-size: 0.8rem; white-space: nowrap;">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Date</th>
+                  <th>Reg.</th>
+                  <th>Attendees (3.1)</th>
+                  <th>Underserved (1.2.2)</th>
+                  <th>Beginner (1.2.1)</th>
+                  <th>Regen. (5.2)</th>
+                  <th>Nutrition (6.5)</th>
+                  <th>Sust. Ag (6.4)</th>
+                  <th>Gained Knowl.</th>
+                  <th>Q's Ans.</th>
+                  <th>1st Time</th>
+                  <th>1–2 Ev.</th>
+                  <th>3–5 Ev.</th>
+                  <th>6+ Ev.</th>
+                  <th>New Conn.</th>
+                  <th>Type</th>
+                  <th>Digital Eval</th>
+                  <th>Paper Eval</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Populated via JS -->
+              </tbody>
+              <tfoot>
+                <!-- Totals row populated via JS -->
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
         <!-- Month-by-Month Activity Breakdown -->
         <div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
           <h3 style="margin-bottom: 0.75rem;">📅 Month-by-Month Activity & Metrics Breakdown</h3>
@@ -950,7 +1089,8 @@
     <div id="lightboxCaption" class="lightbox-caption"></div>
   </div>
 
-  <!-- Firebase SDK -->
+  <!-- Firebase SDK & SheetJS -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>

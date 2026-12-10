@@ -267,7 +267,283 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ==========================================
+  // Seeded WKKF Excel Deliverables & Helpers
+  // ==========================================
+  const EXCEL_DELIVERABLES_SEED = [
+    {
+      id: 'xlsx-2026-06-19-mushroom',
+      date: '2026-06-19',
+      type: 'Workshop',
+      topic: 'Mushroom Workshop',
+      status: 'Exploring',
+      registrants: 17,
+      attendeeCount: 27,
+      attendeeType: 'P',
+      evalMetrics: { underserved: 14, beginner: 23, regenerative: 16, nutrition: 15, sustainableAg: 17, gainedKnowledge: 27, questionsAnswered: 24, freqFirst: 14, freq1to2: 5, freq3to5: 4, freq6Plus: null, newConnections: 22, digitalEvals: null, paperEvals: 27 },
+      story: 'WKKF Deliverables Log: 27 attendees (17 registrants). 23 beginner farmers, 14 underserved, 16 adopting regenerative techniques, 27 gained knowledge (27 paper evaluations).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-07-03-pickling',
+      date: '2026-07-03',
+      type: 'Workshop',
+      topic: 'Pickling Workshop',
+      status: 'Exploring',
+      registrants: 15,
+      attendeeCount: 18,
+      attendeeType: 'P',
+      evalMetrics: { underserved: 4, beginner: 10, regenerative: 8, nutrition: 13, sustainableAg: 8, gainedKnowledge: 10, questionsAnswered: 11, freqFirst: 6, freq1to2: 1, freq3to5: 3, freq6Plus: 1, newConnections: 10, digitalEvals: null, paperEvals: 13 },
+      story: 'Food preservation & nutrition workshop: 18 attendees (15 registrants). 13 reported improved nutrition knowledge, 10 beginner farmers, 13 paper evaluations collected.',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-07-08-arise',
+      date: '2026-07-08',
+      type: 'Field Day',
+      topic: 'ARISE Field Trip',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 24,
+      attendeeType: 'S',
+      evalMetrics: { underserved: 24, beginner: null, regenerative: null, nutrition: null, sustainableAg: null, gainedKnowledge: 24, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'Youth & student agroecology farm field trip with ARISE: 24 student attendees (24 historically underserved, 24 gained agroecology knowledge).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-07-11-semillas-1',
+      date: '2026-07-11',
+      type: 'Workshop',
+      topic: 'Semillas del Valle with Poder Latinx (Session 1)',
+      status: 'In Transition',
+      registrants: 12,
+      attendeeCount: 12,
+      attendeeType: 'P',
+      evalMetrics: { underserved: 12, beginner: 11, regenerative: 7, nutrition: 2, sustainableAg: 10, gainedKnowledge: 12, questionsAnswered: 10, freqFirst: 4, freq1to2: null, freq3to5: 6, freq6Plus: null, newConnections: 9, digitalEvals: null, paperEvals: 10 },
+      story: 'Bilingual community agroecology training with Poder Latinx: 12 attendees (12 underserved, 11 beginner farmers, 10 sustainable ag, 6 multi-session 3–5 cohort participants).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-07-25-farm-visit',
+      date: '2026-07-25',
+      type: 'Farm Visit',
+      topic: 'Farm Visit (July 25)',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 5,
+      attendeeType: '',
+      evalMetrics: {},
+      story: 'On-site community & grower farm visit (5 attendees).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-08-06-endowment',
+      date: '2026-08-06',
+      type: 'Workshop',
+      topic: 'Endowment Center (Macronutrients & Nutrition)',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 13,
+      attendeeType: '',
+      evalMetrics: { underserved: null, beginner: null, regenerative: null, nutrition: 13, sustainableAg: null, gainedKnowledge: null, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'Health & nutrition education session on macronutrients at the Endowment Center (13 attendees; 13 Good Nutrition outcome).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-08-08-semillas-2',
+      date: '2026-08-08',
+      type: 'Workshop',
+      topic: 'Semillas del Valle with Poder Latinx (Session 2)',
+      status: 'In Transition',
+      registrants: 12,
+      attendeeCount: 8,
+      attendeeType: 'P',
+      evalMetrics: { underserved: null, beginner: 7, regenerative: 5, nutrition: 1, sustainableAg: 7, gainedKnowledge: 8, questionsAnswered: 7, freqFirst: 1, freq1to2: null, freq3to5: 5, freq6Plus: 1, newConnections: 7, digitalEvals: 7, paperEvals: 1 },
+      story: 'Cohort training with Poder Latinx: 8 attendees (12 registrants). 7 beginner farmers, 6 repeat attendees (3–5 & 6+ events), 7 digital + 1 paper evaluations.',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-08-10-farm-visit',
+      date: '2026-08-10',
+      type: 'Farm Visit',
+      topic: 'Farm Visit (August 10)',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 1,
+      attendeeType: '',
+      evalMetrics: {},
+      story: 'Individual grower farm visit & site walkthrough (1 attendee).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-09-05-semillas-3',
+      date: '2026-09-05',
+      type: 'Workshop',
+      topic: 'Semillas del Valle with Poder Latinx (Session 3)',
+      status: 'In Transition',
+      registrants: null,
+      attendeeCount: 6,
+      attendeeType: 'P',
+      evalMetrics: { underserved: 6, beginner: null, regenerative: 6, nutrition: 3, sustainableAg: 5, gainedKnowledge: 5, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'Third Semillas del Valle training session with Poder Latinx: 6 attendees (6 underserved, 6 adopting regenerative techniques, 5 sustainable agriculture).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-09-18-farmer-gather',
+      date: '2026-09-18',
+      type: 'Community Outreach',
+      topic: 'Farmer Gathering',
+      status: 'In Transition',
+      registrants: null,
+      attendeeCount: 24,
+      attendeeType: 'P',
+      evalMetrics: {},
+      story: 'Regional farmer gathering & peer networking session connecting 24 local growers and community partners.',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-09-18-idea-tour',
+      date: '2026-09-18',
+      type: 'Field Day',
+      topic: 'IDEA Farm Tour',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 9,
+      attendeeType: 'S',
+      evalMetrics: {},
+      story: 'Educational farm tour with IDEA Public Schools students & educators (9 attendees).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-09-26-transplant',
+      date: '2026-09-26',
+      type: 'Workshop',
+      topic: 'Transplant Production Workshop (Sentli Center)',
+      status: 'In Transition',
+      registrants: 8,
+      attendeeCount: 8,
+      attendeeType: 'P',
+      evalMetrics: { underserved: 8, beginner: 8, regenerative: 8, nutrition: null, sustainableAg: 8, gainedKnowledge: 8, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'Hands-on organic transplant production & potting media workshop at Sentli Center: 8 registrants, 8 attendees (100% underserved beginning farmers adopting regenerative techniques).',
+      photoLink: './W.K. Kellogg Foundation Photos/sentli_farm_field.jpg',
+      photos: ['./W.K. Kellogg Foundation Photos/sentli_farm_field.jpg'],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-10-08-vanguard',
+      date: '2026-10-08',
+      type: 'Field Day',
+      topic: 'Vanguard Field Trip',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 17,
+      attendeeType: 'S',
+      evalMetrics: { underserved: null, beginner: null, regenerative: null, nutrition: null, sustainableAg: null, gainedKnowledge: 17, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'School farm visit & hands-on agroecology field trip with Vanguard Academy (17 attendees; 17 gained knowledge).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-10-09-farm-visit',
+      date: '2026-10-09',
+      type: 'Farm Visit',
+      topic: 'Farm Visit (October 9)',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 4,
+      attendeeType: '',
+      evalMetrics: {},
+      story: 'On-site partner & community farm visit (4 attendees).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-10-24-fall-festival',
+      date: '2026-10-24',
+      type: 'Food Festival',
+      topic: 'Fall Festival (Farm-to-Family Food Festival #1)',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 33,
+      attendeeType: 'C',
+      evalMetrics: {},
+      story: 'Fall Farm-to-Family Food Festival fostering community food connections, farm tours, and local produce education (33 attendees).',
+      photoLink: './W.K. Kellogg Foundation Photos/sentli_farm_produce.jpg',
+      photos: ['./W.K. Kellogg Foundation Photos/sentli_farm_produce.jpg'],
+      attendees: []
+    },
+    {
+      id: 'xlsx-2026-11-06-arbol-fest',
+      date: '2026-11-06',
+      type: 'Community Outreach',
+      topic: 'Arbol Fest Pharr',
+      status: 'Exploring',
+      registrants: null,
+      attendeeCount: 14,
+      attendeeType: 'C',
+      evalMetrics: { underserved: 10, beginner: 10, regenerative: 10, nutrition: 14, sustainableAg: 6, gainedKnowledge: null, questionsAnswered: null, freqFirst: null, freq1to2: null, freq3to5: null, freq6Plus: null, newConnections: null, digitalEvals: null, paperEvals: null },
+      story: 'Community outreach & agroecology education at Arbol Fest Pharr: 14 attendees (10 underserved, 10 beginner growers, 10 adopting regenerative techniques, 14 good nutrition).',
+      photoLink: '',
+      photos: [],
+      attendees: []
+    }
+  ];
+
+  function getRecordAttendeeCount(record) {
+    if (!record) return 0;
+    const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
+    const explicitCount = Number(record.attendeeCount);
+    if (!isNaN(explicitCount) && explicitCount > 0) {
+      return Math.max(explicitCount, namedCount);
+    }
+    return namedCount;
+  }
+
+  function renderEvalBadges(record) {
+    const m = record && record.evalMetrics ? record.evalMetrics : {};
+    const chips = [];
+    if (m.beginner) chips.push(`<span class="tag" style="background:#ECFDF5; color:#065F46; font-size:0.72rem;">🌱 ${m.beginner} Beg. (1.2.1)</span>`);
+    if (m.underserved) chips.push(`<span class="tag" style="background:#EFF6FF; color:#1E40AF; font-size:0.72rem;">🤝 ${m.underserved} Underserved (1.2.2)</span>`);
+    if (m.regenerative) chips.push(`<span class="tag" style="background:#F0FDF4; color:#166534; font-size:0.72rem;">♻️ ${m.regenerative} Regen (5.2)</span>`);
+    if (m.nutrition) chips.push(`<span class="tag" style="background:#FEF3C7; color:#92400E; font-size:0.72rem;">🥗 ${m.nutrition} Nutrition (6.5)</span>`);
+    if (m.sustainableAg) chips.push(`<span class="tag" style="background:#ECFEFF; color:#155E75; font-size:0.72rem;">🌾 ${m.sustainableAg} Sust.Ag (6.4)</span>`);
+    if (m.gainedKnowledge) chips.push(`<span class="tag" style="background:#F3E8FF; color:#6B21A8; font-size:0.72rem;">💡 ${m.gainedKnowledge} Knowl.</span>`);
+    const totalEvals = (Number(m.digitalEvals) || 0) + (Number(m.paperEvals) || 0);
+    if (totalEvals > 0) chips.push(`<span class="tag" style="background:#F1F5F9; color:#334155; font-size:0.72rem;">📝 ${totalEvals} Evals</span>`);
+    if (chips.length === 0) {
+      return `<span style="color: var(--text-secondary); font-size: 0.78rem;">—</span>`;
+    }
+    return `<div style="display:flex; flex-wrap:wrap; gap:3px; max-width:260px; white-space:normal;">${chips.join('')}</div>`;
+  }
+
   let reports = getCachedData('wkkf_reports');
+  if (!reports || reports.length === 0) {
+    reports = [...EXCEL_DELIVERABLES_SEED];
+  }
   let currentSeasonFilter = 'all';
 
   // ==========================================
@@ -489,21 +765,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     filteredReports.forEach(record => {
       const tr = document.createElement('tr');
-      const attendeeCount = record.attendees ? record.attendees.length : 0;
-      const attendeeNames = record.attendees ? record.attendees.map(a => a.name || 'Unnamed').filter(Boolean).join(', ') : 'N/A';
+      const attendeeCount = getRecordAttendeeCount(record);
+      const namedList = Array.isArray(record.attendees) && record.attendees.length > 0
+        ? record.attendees.map(a => a.name || 'Unnamed').filter(Boolean).join(', ')
+        : '';
+      const subLabel = namedList
+        ? namedList
+        : (record.registrants ? `${record.registrants} Registrants` : (record.attendeeType ? `Type: ${record.attendeeType}` : 'Headcount Logged'));
       
       tr.innerHTML = `
         <td>${record.date || 'N/A'}</td>
         <td><span class="tag tag-active">${record.type || 'General'}</span></td>
         <td><strong>${record.topic || 'N/A'}</strong></td>
         <td>
-          <div title="${attendeeNames}"><strong>👤 ${attendeeCount} Attendee${attendeeCount !== 1 ? 's' : ''}</strong></div>
-          <div style="font-size: 0.75rem; color: var(--text-secondary); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-            ${attendeeNames}
+          <div title="${namedList || subLabel}"><strong>👤 ${attendeeCount} Attendee${attendeeCount !== 1 ? 's' : ''}</strong></div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary); max-width: 165px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            ${subLabel}
           </div>
         </td>
+        <td>${renderEvalBadges(record)}</td>
         <td>${record.status || 'N/A'}</td>
-        <td title="${record.story || ''}">${record.story ? record.story.substring(0, 35) + '...' : 'None'}</td>
+        <td title="${(record.story || '').replace(/"/g, '&quot;')}">${record.story ? (record.story.length > 42 ? record.story.substring(0, 42) + '...' : record.story) : 'None'}</td>
         <td>${renderPhotoCell(record)}</td>
       `;
       airtableGridBody.appendChild(tr);
@@ -542,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const season = getSeasonFromDate(r.date);
       const targetContainer = seasonMap[season];
       if (targetContainer) {
-        const attendeeCount = r.attendees ? r.attendees.length : 0;
+        const attendeeCount = getRecordAttendeeCount(r);
         const chip = document.createElement('div');
         chip.className = 'season-event-chip';
         chip.innerHTML = `
@@ -566,8 +848,11 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       liveRecords.sort((a, b) => {
-        const timeA = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.createdAt).getTime()) : new Date(a.date || 0).getTime();
-        const timeB = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.date || 0).getTime()) : new Date(b.date || 0).getTime();
+        const dateA = new Date((a.date || '1970-01-01') + 'T00:00:00').getTime();
+        const dateB = new Date((b.date || '1970-01-01') + 'T00:00:00').getTime();
+        if (dateB !== dateA) return dateB - dateA;
+        const timeA = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.createdAt).getTime()) : 0;
+        const timeB = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.createdAt).getTime()) : 0;
         return timeB - timeA;
       });
 
@@ -727,6 +1012,37 @@ document.addEventListener('DOMContentLoaded', () => {
       if (submitBtn) submitBtn.textContent = 'Saving Record...';
 
       const rawPhotoLink = document.getElementById('r-photo-link')?.value.trim() || '';
+      const parseOptNum = (id) => {
+        const raw = document.getElementById(id)?.value;
+        if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+        const n = Number(raw);
+        return isNaN(n) ? null : n;
+      };
+
+      const explicitHeadcount = parseOptNum('r-attendee-count');
+      const computedAttendeeCount = explicitHeadcount !== null ? Math.max(explicitHeadcount, attendeesList.length) : attendeesList.length;
+
+      const evalMetrics = {};
+      const evalFieldMap = {
+        underserved: 'r-eval-underserved',
+        beginner: 'r-eval-beginner',
+        regenerative: 'r-eval-regen',
+        nutrition: 'r-eval-nutrition',
+        sustainableAg: 'r-eval-sustag',
+        gainedKnowledge: 'r-eval-knowledge',
+        questionsAnswered: 'r-eval-questions',
+        newConnections: 'r-eval-connections',
+        freqFirst: 'r-eval-freq-first',
+        freq1to2: 'r-eval-freq-1to2',
+        freq3to5: 'r-eval-freq-3to5',
+        freq6Plus: 'r-eval-freq-6plus',
+        digitalEvals: 'r-eval-digital',
+        paperEvals: 'r-eval-paper'
+      };
+      Object.entries(evalFieldMap).forEach(([k, elId]) => {
+        const val = parseOptNum(elId);
+        if (val !== null) evalMetrics[k] = val;
+      });
 
       const newRecord = {
         date: document.getElementById('r-date')?.value || new Date().toISOString().split('T')[0],
@@ -734,6 +1050,10 @@ document.addEventListener('DOMContentLoaded', () => {
         topic: document.getElementById('r-topic')?.value || '',
         status: document.getElementById('r-status')?.value || 'N/A',
         story: document.getElementById('r-story')?.value || '',
+        registrants: parseOptNum('r-registrants'),
+        attendeeCount: computedAttendeeCount,
+        attendeeType: document.getElementById('r-attendee-type')?.value || '',
+        evalMetrics: evalMetrics,
         photoLink: rawPhotoLink || (uploadedPhotoUrls.length > 0 ? uploadedPhotoUrls[0] : ''),
         photos: uploadedPhotoUrls,
         attendees: attendeesList
@@ -951,14 +1271,62 @@ document.addEventListener('DOMContentLoaded', () => {
     const farmerSurveys = getCachedData(SURVEY_KEYS.farmer);
 
     // 1. Trainings count & attendees
-    const trainingsCount = reports.length;
+    const workshopsOnlyCount = reports.filter(r => {
+      const t = (r.type || '').toLowerCase();
+      return t.includes('workshop') || t.includes('training');
+    }).length;
+    const trainingsCount = workshopsOnlyCount > 0 ? workshopsOnlyCount : reports.length;
     let totalAttendees = 0;
     const attendeeSet = new Set();
+    const staffExcludeRe = /^(maria gonzalez|katelyn amador|katy amador|quinn mejia|sofia mejia|jj alaniz|stephanie kasper|dr\.?\s*alexis racelis|sentli operations team|sentli team representative)$/i;
+
+    const totals = {
+      registrants: 0,
+      attendees: 0,
+      underserved: 0,
+      beginner: 0,
+      regenerative: 0,
+      nutrition: 0,
+      sustainableAg: 0,
+      gainedKnowledge: 0,
+      questionsAnswered: 0,
+      freqFirst: 0,
+      freq1to2: 0,
+      freq3to5: 0,
+      freq6Plus: 0,
+      newConnections: 0,
+      digitalEvals: 0,
+      paperEvals: 0
+    };
+
     reports.forEach(r => {
+      const count = getRecordAttendeeCount(r);
+      totalAttendees += count;
+      totals.attendees += count;
+      if (Number(r.registrants) > 0) totals.registrants += Number(r.registrants);
+
+      const m = r.evalMetrics || {};
+      if (Number(m.underserved) > 0) totals.underserved += Number(m.underserved);
+      if (Number(m.beginner) > 0) totals.beginner += Number(m.beginner);
+      if (Number(m.regenerative) > 0) totals.regenerative += Number(m.regenerative);
+      if (Number(m.nutrition) > 0) totals.nutrition += Number(m.nutrition);
+      if (Number(m.sustainableAg) > 0) totals.sustainableAg += Number(m.sustainableAg);
+      if (Number(m.gainedKnowledge) > 0) totals.gainedKnowledge += Number(m.gainedKnowledge);
+      if (Number(m.questionsAnswered) > 0) totals.questionsAnswered += Number(m.questionsAnswered);
+      if (Number(m.freqFirst) > 0) totals.freqFirst += Number(m.freqFirst);
+      if (Number(m.freq1to2) > 0) totals.freq1to2 += Number(m.freq1to2);
+      if (Number(m.freq3to5) > 0) totals.freq3to5 += Number(m.freq3to5);
+      if (Number(m.freq6Plus) > 0) totals.freq6Plus += Number(m.freq6Plus);
+      if (Number(m.newConnections) > 0) totals.newConnections += Number(m.newConnections);
+      if (Number(m.digitalEvals) > 0) totals.digitalEvals += Number(m.digitalEvals);
+      if (Number(m.paperEvals) > 0) totals.paperEvals += Number(m.paperEvals);
+
       if (r.attendees && Array.isArray(r.attendees)) {
-        totalAttendees += r.attendees.length;
         r.attendees.forEach(a => {
-          if (a.name) attendeeSet.add(a.name.trim().toLowerCase());
+          const cleanName = (a.name || '').trim();
+          if (cleanName && !staffExcludeRe.test(cleanName)) {
+            attendeeSet.add(cleanName.toLowerCase().replace(/^thomas\s+/, 'tom '));
+          }
         });
       }
     });
@@ -968,14 +1336,98 @@ document.addEventListener('DOMContentLoaded', () => {
     const elAttendeesTotal = document.getElementById('kpi-attendees-total');
     if (elTrainingsCount) elTrainingsCount.textContent = trainingsCount;
     if (elTrainingsBar) elTrainingsBar.style.width = Math.min(100, Math.round((trainingsCount / 10) * 100)) + '%';
-    if (elAttendeesTotal) elAttendeesTotal.textContent = totalAttendees;
+    if (elAttendeesTotal) elAttendeesTotal.textContent = `${totalAttendees} (${reports.length} Total Events)`;
 
-    // 2. Graduates
-    const graduatesCount = attendeeSet.size;
+    // 2. Graduates / Multi-Session Cohort (3–5 & 6+ evaluation cohort or unique community participants)
+    const repeatEvalCohort = totals.freq3to5 + totals.freq6Plus;
+    const graduatesCount = Math.max(repeatEvalCohort, attendeeSet.size);
     const elGraduatesCount = document.getElementById('kpi-graduates-count');
     const elGraduatesBar = document.getElementById('kpi-graduates-bar');
-    if (elGraduatesCount) elGraduatesCount.textContent = graduatesCount;
-    if (elGraduatesBar) elGraduatesBar.style.width = Math.min(100, Math.round((graduatesCount / 20) * 100)) + '%';
+    if (elGraduatesCount) elGraduatesCount.textContent = repeatEvalCohort > 0 ? repeatEvalCohort : graduatesCount;
+    if (elGraduatesBar) elGraduatesBar.style.width = Math.min(100, Math.round(((repeatEvalCohort > 0 ? repeatEvalCohort : graduatesCount) / 20) * 100)) + '%';
+
+    // 2B. Render WKKF Outcome Summary Strip & 19-Column Deliverables Matrix
+    const summaryStrip = document.getElementById('wkkfOutcomeSummaryStrip');
+    if (summaryStrip) {
+      const totalEvals = totals.digitalEvals + totals.paperEvals;
+      const cards = [
+        { label: 'Total Attendees (3.1)', val: totals.attendees, sub: `${totals.registrants} Pre-Registrants · ${reports.length} Events`, bg: '#ECFDF5', border: '#A7F3D0', color: '#065F46' },
+        { label: 'Underserved / Socially Disadv. (1.2.2)', val: totals.underserved, sub: 'Historically underserved growers & youth', bg: '#EFF6FF', border: '#BFDBFE', color: '#1E40AF' },
+        { label: 'Beginner Farmers (1.2.1)', val: totals.beginner, sub: 'New & beginning producers trained', bg: '#F0FDF4', border: '#BBF7D0', color: '#166534' },
+        { label: 'Adopting Regenerative (5.2)', val: totals.regenerative, sub: 'Implementing soil & organic practices', bg: '#ECFEFF', border: '#A5F3FC', color: '#155E75' },
+        { label: 'Good Nutrition (6.5)', val: totals.nutrition, sub: 'Healthy eating & food preservation', bg: '#FEF3C7', border: '#FDE68A', color: '#92400E' },
+        { label: 'Sustainable Ag (6.4)', val: totals.sustainableAg, sub: 'Conservation agriculture adoption', bg: '#F0FDF4', border: '#86EFAC', color: '#14532D' },
+        { label: 'Gained Knowledge', val: totals.gainedKnowledge, sub: `${totals.questionsAnswered} Questions Ans. · ${totals.newConnections} New Connections`, bg: '#FAF5FF', border: '#E9D5FF', color: '#6B21A8' },
+        { label: 'Repeat Cohort & Evals', val: `${totals.freq3to5 + totals.freq6Plus} Multi-Session`, sub: `${totals.freqFirst} 1st-Time · ${totals.freq1to2} (1–2) · ${totals.freq3to5} (3–5) · ${totals.freq6Plus} (6+) · ${totalEvals} Evals`, bg: '#F8FAFC', border: '#CBD5E1', color: '#1E293B' }
+      ];
+      summaryStrip.innerHTML = cards.map(c => `
+        <div style="background:${c.bg}; border:1px solid ${c.border}; border-radius:10px; padding:0.75rem 0.9rem;">
+          <div style="font-size:0.74rem; font-weight:600; color:${c.color}; opacity:0.9;">${c.label}</div>
+          <div style="font-size:1.35rem; font-weight:700; color:${c.color}; margin:0.2rem 0;">${c.val}</div>
+          <div style="font-size:0.72rem; color:#475569;">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    const matrixTbody = document.querySelector('#wkkfOutcomeMatrixTable tbody');
+    const matrixTfoot = document.querySelector('#wkkfOutcomeMatrixTable tfoot');
+    if (matrixTbody) {
+      const sortedAsc = [...reports].sort((a, b) => new Date((a.date || '1970-01-01') + 'T00:00:00') - new Date((b.date || '1970-01-01') + 'T00:00:00'));
+      const fmtCell = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) ? Number(v) : '<span style="color:#94A3B8;">—</span>';
+      matrixTbody.innerHTML = sortedAsc.map(r => {
+        const m = r.evalMetrics || {};
+        const att = getRecordAttendeeCount(r);
+        return `
+          <tr>
+            <td><strong>${r.topic || 'Event'}</strong></td>
+            <td>${r.date || 'N/A'}</td>
+            <td>${fmtCell(r.registrants)}</td>
+            <td><strong>${att}</strong></td>
+            <td>${fmtCell(m.underserved)}</td>
+            <td>${fmtCell(m.beginner)}</td>
+            <td>${fmtCell(m.regenerative)}</td>
+            <td>${fmtCell(m.nutrition)}</td>
+            <td>${fmtCell(m.sustainableAg)}</td>
+            <td>${fmtCell(m.gainedKnowledge)}</td>
+            <td>${fmtCell(m.questionsAnswered)}</td>
+            <td>${fmtCell(m.freqFirst)}</td>
+            <td>${fmtCell(m.freq1to2)}</td>
+            <td>${fmtCell(m.freq3to5)}</td>
+            <td>${fmtCell(m.freq6Plus)}</td>
+            <td>${fmtCell(m.newConnections)}</td>
+            <td>${r.attendeeType ? `<span class="tag tag-primary">${r.attendeeType}</span>` : '<span style="color:#94A3B8;">—</span>'}</td>
+            <td>${fmtCell(m.digitalEvals)}</td>
+            <td>${fmtCell(m.paperEvals)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (matrixTfoot) {
+        matrixTfoot.innerHTML = `
+          <tr style="background:#F1F5F9; font-weight:700; border-top:2px solid var(--border-color);">
+            <td>Total (${sortedAsc.length} Events)</td>
+            <td>Jun – Nov 2026</td>
+            <td>${totals.registrants}</td>
+            <td>${totals.attendees}</td>
+            <td>${totals.underserved}</td>
+            <td>${totals.beginner}</td>
+            <td>${totals.regenerative}</td>
+            <td>${totals.nutrition}</td>
+            <td>${totals.sustainableAg}</td>
+            <td>${totals.gainedKnowledge}</td>
+            <td>${totals.questionsAnswered}</td>
+            <td>${totals.freqFirst}</td>
+            <td>${totals.freq1to2}</td>
+            <td>${totals.freq3to5}</td>
+            <td>${totals.freq6Plus}</td>
+            <td>${totals.newConnections}</td>
+            <td>—</td>
+            <td>${totals.digitalEvals}</td>
+            <td>${totals.paperEvals}</td>
+          </tr>
+        `;
+      }
+    }
 
     // 3. SNAP / DUFB Families
     const snapFamilies = marketSurveys.length;
@@ -1041,8 +1493,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const recordMonths = [...reports, ...marketSurveys, ...mallSurveys, ...csaSurveys, ...farmerSurveys];
       recordMonths.forEach(item => {
         const m = formatMonthName(item.date);
+        const sortKey = item.date ? item.date.substring(0, 7) : '0000-00';
         if (m !== 'N/A' && !monthsMap[m]) {
-          monthsMap[m] = { month: m, events: 0, attendees: 0, snap: 0, mall: 0, farmer: 0 };
+          monthsMap[m] = { month: m, sortKey, events: 0, attendees: 0, snap: 0, mall: 0, farmer: 0 };
         }
       });
 
@@ -1050,7 +1503,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const m = formatMonthName(r.date);
         if (monthsMap[m]) {
           monthsMap[m].events += 1;
-          if (r.attendees) monthsMap[m].attendees += r.attendees.length;
+          monthsMap[m].attendees += getRecordAttendeeCount(r);
         }
       });
       marketSurveys.forEach(s => {
@@ -1066,7 +1519,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (monthsMap[m]) monthsMap[m].farmer += 1;
       });
 
-      const monthList = Object.values(monthsMap);
+      const monthList = Object.values(monthsMap).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
       if (monthList.length === 0) {
         monthlySummaryBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 1.5rem;">No activity data recorded yet.</td></tr>`;
       } else {
@@ -1093,14 +1546,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const allEntries = [];
 
       reports.forEach(r => {
-        const count = r.attendees ? r.attendees.length : 0;
+        const count = getRecordAttendeeCount(r);
         const names = r.attendees ? r.attendees.map(a => a.name).filter(Boolean).join(', ') : '';
         allEntries.push({
           date: r.date || 'N/A',
           category: `Activity (${r.type || 'Event'})`,
           focus: r.topic || 'N/A',
           topic: r.topic || '',
-          participants: `${count} Attendee${count !== 1 ? 's' : ''}${names ? ': ' + names : ''}`,
+          participants: `${count} Attendee${count !== 1 ? 's' : ''}${names ? ': ' + names : (r.registrants ? ` (${r.registrants} reg.)` : '')}`,
           details: r.story || r.status || 'Completed',
           photoLink: r.photoLink || '',
           photos: r.photos || []
@@ -1202,15 +1655,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnExportReportsCsv = document.getElementById('btnExportReportsCsv');
   if (btnExportReportsCsv) {
     btnExportReportsCsv.addEventListener('click', () => {
-      let csv = 'Date,Activity Type,Topic,Attendee Count,Attendee Names,Organic Status,Impact Story,Photo Link\n';
+      let csv = 'Date,Activity Type,Topic,Registrants,Attendee Count (3.1),Underserved (1.2.2),Beginner Farmers (1.2.1),Regenerative (5.2),Good Nutrition (6.5),Sustainable Ag (6.4),Gained Knowledge,Questions Answered,1st Time,1-2 Events,3-5 Events,6+ Events,New Connections,Attendee Type,Digital Evals,Paper Evals,Attendee Names,Organic Status,Impact Story,Photo Link\n';
       reports.forEach(r => {
-        const count = r.attendees ? r.attendees.length : 0;
+        const count = getRecordAttendeeCount(r);
+        const m = r.evalMetrics || {};
         const names = r.attendees ? r.attendees.map(a => `${a.name} (${a.location || ''})`).join('; ') : '';
         const row = [
           `"${r.date || ''}"`,
           `"${r.type || ''}"`,
           `"${(r.topic || '').replace(/"/g, '""')}"`,
+          r.registrants ?? '',
           count,
+          m.underserved ?? '',
+          m.beginner ?? '',
+          m.regenerative ?? '',
+          m.nutrition ?? '',
+          m.sustainableAg ?? '',
+          m.gainedKnowledge ?? '',
+          m.questionsAnswered ?? '',
+          m.freqFirst ?? '',
+          m.freq1to2 ?? '',
+          m.freq3to5 ?? '',
+          m.freq6Plus ?? '',
+          m.newConnections ?? '',
+          `"${r.attendeeType || ''}"`,
+          m.digitalEvals ?? '',
+          m.paperEvals ?? '',
           `"${names.replace(/"/g, '""')}"`,
           `"${r.status || ''}"`,
           `"${(r.story || '').replace(/"/g, '""')}"`,
@@ -1222,6 +1692,113 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Live Excel (.xlsx / .csv) Importer for WKKF Deliverables Spreadsheets
+  const btnImportExcel = document.getElementById('btnImportExcel');
+  const importExcelInput = document.getElementById('importExcelInput');
+  if (btnImportExcel && importExcelInput) {
+    btnImportExcel.addEventListener('click', () => importExcelInput.click());
+    importExcelInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel parser library still loading — please try again in a second.', 'warning');
+        return;
+      }
+      try {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+        const toNum = (v) => {
+          if (v === undefined || v === null || v === '') return null;
+          if (typeof v === 'string' && v.trim().toLowerCase() === 'na') return null;
+          const n = Number(v);
+          return isNaN(n) ? null : n;
+        };
+        const toIsoDate = (v) => {
+          if (!v) return '';
+          if (v instanceof Date && !isNaN(v.getTime())) return v.toISOString().split('T')[0];
+          const d = new Date(v);
+          return !isNaN(d.getTime()) ? d.toISOString().split('T')[0] : '';
+        };
+        const inferType = (title) => {
+          const t = title.toLowerCase();
+          if (t.includes('festival')) return 'Food Festival';
+          if (t.includes('field trip') || t.includes('tour')) return 'Field Day';
+          if (t.includes('farm visit')) return 'Farm Visit';
+          if (t.includes('market')) return 'Farmers Market';
+          if (t.includes('gather') || t.includes('fest')) return 'Community Outreach';
+          return 'Workshop';
+        };
+
+        let imported = 0;
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || !row.length) continue;
+          const rawTitle = String(row[0] || '').trim();
+          if (!rawTitle || rawTitle.toLowerCase() === 'total' || rawTitle.toLowerCase() === 'events') continue;
+          const isoDate = toIsoDate(row[1]);
+          if (!isoDate) continue;
+          const attCount = toNum(row[3]);
+          if (attCount === null && toNum(row[2]) === null) continue;
+
+          const slug = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
+          const docId = `xlsx-${isoDate}-${slug}`;
+          const evalMetrics = {};
+          const mapIdx = [
+            ['underserved', 4], ['beginner', 5], ['regenerative', 6], ['nutrition', 7],
+            ['sustainableAg', 8], ['gainedKnowledge', 9], ['questionsAnswered', 10],
+            ['freqFirst', 11], ['freq1to2', 12], ['freq3to5', 13], ['freq6Plus', 14],
+            ['newConnections', 15], ['digitalEvals', 17], ['paperEvals', 18]
+          ];
+          mapIdx.forEach(([k, idx]) => {
+            const val = toNum(row[idx]);
+            if (val !== null) evalMetrics[k] = val;
+          });
+          const rawTypeCode = String(row[16] || '').trim();
+          const attendeeType = (rawTypeCode && rawTypeCode.toLowerCase() !== 'na') ? rawTypeCode.toUpperCase() : '';
+
+          const recordPayload = {
+            date: isoDate,
+            type: inferType(rawTitle),
+            topic: rawTitle,
+            status: 'Exploring',
+            registrants: toNum(row[2]),
+            attendeeCount: attCount || 0,
+            attendeeType: attendeeType,
+            evalMetrics: evalMetrics,
+            story: `Imported from ${file.name}: ${attCount || 0} attendees.`,
+            photoLink: '',
+            photos: [],
+            attendees: []
+          };
+
+          if (db) {
+            await db.collection('wkkf_reports').doc(docId).set({
+              ...recordPayload,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          } else {
+            const existingIdx = reports.findIndex(r => r.id === docId);
+            if (existingIdx >= 0) reports[existingIdx] = { id: docId, ...recordPayload };
+            else reports.push({ id: docId, ...recordPayload });
+          }
+          imported++;
+        }
+        if (!db) {
+          setCachedData('wkkf_reports', reports);
+          renderReportsGrid();
+        }
+        showToast(`Imported & synced ${imported} events from ${file.name}!`, 'success');
+      } catch (err) {
+        console.error('Excel import error:', err);
+        showToast('Failed to parse Excel file: ' + (err.message || 'Unknown error'), 'error');
+      } finally {
+        importExcelInput.value = '';
+      }
+    });
+  }
+
   const btnExportAllCsv = document.getElementById('btnExportAllCsv');
   if (btnExportAllCsv) {
     btnExportAllCsv.addEventListener('click', () => {
@@ -1229,7 +1806,7 @@ document.addEventListener('DOMContentLoaded', () => {
       
       reports.forEach(r => {
         const names = r.attendees ? r.attendees.map(a => a.name).join('; ') : '';
-        csv += `"Activity Event","${r.date || ''}","${r.status || ''}","${(r.topic || '').replace(/"/g, '""')}","Attendees: ${r.attendees ? r.attendees.length : 0}","${names.replace(/"/g, '""')}","${r.photoLink || ''}"\n`;
+        csv += `"Activity Event","${r.date || ''}","${r.status || ''}","${(r.topic || '').replace(/"/g, '""')}","Attendees: ${getRecordAttendeeCount(r)}","${names.replace(/"/g, '""')}","${r.photoLink || ''}"\n`;
       });
 
       const marketSurveys = getCachedData(SURVEY_KEYS.market);
