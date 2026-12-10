@@ -797,6 +797,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateCalendarLiveFeeds();
     updateCompiledReport();
+    renderZipTable();
   }
 
   if (filterReportingSeason) {
@@ -1053,6 +1054,13 @@ document.addEventListener('DOMContentLoaded', () => {
         registrants: parseOptNum('r-registrants'),
         attendeeCount: computedAttendeeCount,
         attendeeType: document.getElementById('r-attendee-type')?.value || '',
+        zipCounts: (() => {
+          const zc = {};
+          (document.getElementById('r-zips')?.value || '').split(/[\s,;]+/).forEach(z => {
+            if (/^\d{5}$/.test(z)) zc[z] = (zc[z] || 0) + 1;
+          });
+          return zc;
+        })(),
         evalMetrics: evalMetrics,
         photoLink: rawPhotoLink || (uploadedPhotoUrls.length > 0 ? uploadedPhotoUrls[0] : ''),
         photos: uploadedPhotoUrls,
@@ -1634,6 +1642,56 @@ document.addEventListener('DOMContentLoaded', () => {
           masterLogBody.appendChild(tr);
         });
       }
+    }
+  }
+
+  // ==========================================
+  // Participant ZIP Code Table (aggregate, anonymous)
+  // ==========================================
+  const ZIP_AREAS = {
+    '78542': 'Edinburg', '78541': 'Edinburg', '78539': 'Edinburg',
+    '78501': 'McAllen', '78504': 'McAllen',
+    '78596': 'Weslaco', '78599': 'Weslaco',
+    '78577': 'Pharr', '78589': 'San Juan', '78574': 'Mission', '78573': 'Mission',
+    '78538': 'Edcouch', '78537': 'Donna', '78516': 'Alamo', '78543': 'Elsa',
+    '78586': 'San Benito', '78583': 'Rio Hondo', '78595': 'Sullivan City'
+  };
+
+  function renderZipTable() {
+    const tbody = document.querySelector('#zipTable tbody');
+    if (!tbody) return;
+    const totals = {};
+    let coveredEvents = 0, coveredAttendees = 0, signins = 0;
+    reports.forEach(r => {
+      if (!r.zipCounts || typeof r.zipCounts !== 'object') return;
+      const entries = Object.entries(r.zipCounts).filter(([, n]) => Number(n) > 0);
+      if (!entries.length) return;
+      coveredEvents++;
+      coveredAttendees += getRecordAttendeeCount(r);
+      entries.forEach(([z, n]) => { totals[z] = (totals[z] || 0) + Number(n); signins += Number(n); });
+    });
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const countEl = document.getElementById('zipTotalCount');
+    if (countEl) countEl.textContent = `${signins} Sign-ins · ${rows.length} ZIPs`;
+
+    tbody.innerHTML = rows.length === 0
+      ? `<tr><td colspan="5" style="text-align:center; color: var(--text-secondary); padding:1rem;">No ZIP codes entered yet.</td></tr>`
+      : rows.map(([z, n]) => {
+          const pct = signins ? Math.round((n / signins) * 100) : 0;
+          return `<tr><td><strong>${z}</strong></td><td>${ZIP_AREAS[z] || '—'}</td><td>${n}</td><td>${pct}%</td><td><div style="background:#E2E8F0; border-radius:6px; height:10px;"><div style="background:var(--primary-color); width:${Math.max(3, pct * 2.5 > 100 ? 100 : pct * 2.5)}%; height:10px; border-radius:6px;"></div></div></td></tr>`;
+        }).join('');
+
+    const sumEl = document.getElementById('zipSummary');
+    if (sumEl) {
+      const byArea = {};
+      rows.forEach(([z, n]) => { const a = ZIP_AREAS[z]; if (a) byArea[a] = (byArea[a] || 0) + n; });
+      const topAreas = Object.entries(byArea).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      sumEl.innerHTML = topAreas.map(([a, n]) => `<span class="tag tag-primary" style="font-size:0.78rem;">${a}: ${n}</span>`).join(' ');
+    }
+    const foot = document.getElementById('zipFootnote');
+    if (foot) {
+      foot.textContent = rows.length === 0 ? '' :
+        `Based on ${coveredEvents} event sign-in sheets with a legible ZIP (~${coveredAttendees} attendees at those events). Counts are sign-ins, not unique people, so repeat visitors are counted each time. ZIPs were read from handwriting and may contain small errors. Areas are shown only where the ZIP-to-city match is certain.`;
     }
   }
 

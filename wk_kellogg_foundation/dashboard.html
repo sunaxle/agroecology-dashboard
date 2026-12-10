@@ -470,6 +470,12 @@
           </details>
 
           <div class="form-group">
+            <label for="r-zips">Attendee ZIP Codes (Optional)</label>
+            <textarea id="r-zips" rows="2" placeholder="Paste ZIP codes from the sign-in sheet, separated by spaces, commas or new lines (e.g. 78542 78501 78596)"></textarea>
+            <small class="text-secondary">Only counts are saved — never tied to a name.</small>
+          </div>
+
+          <div class="form-group">
             <label>Impact Story / Key Takeaways</label>
             <textarea id="r-story" rows="3" placeholder="Share any success stories, challenges, or notable takeaways..."></textarea>
           </div>
@@ -1059,6 +1065,27 @@
               <tbody></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Participant ZIP Code Map -->
+        <div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+            <div>
+              <h3 style="margin-bottom: 0.35rem;">📍 Where Our Participants Live (ZIP Codes)</h3>
+              <p class="text-secondary" style="font-size: 0.85rem; margin: 0;">Counts of sign-ins by home ZIP code, taken from event sign-in sheets. No names or contact details are shown.</p>
+            </div>
+            <span class="record-count" id="zipTotalCount">0 Sign-ins</span>
+          </div>
+          <div id="zipSummary" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;"></div>
+          <div class="table-responsive">
+            <table class="data-grid" id="zipTable" style="font-size: 0.85rem;">
+              <thead>
+                <tr><th>ZIP</th><th>Area</th><th>Sign-ins</th><th>Share</th><th style="min-width:180px;"></th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="text-secondary" style="font-size: 0.75rem; margin-top: 0.75rem;" id="zipFootnote"></p>
         </div>
 
         <!-- Month-by-Month Activity Breakdown -->
