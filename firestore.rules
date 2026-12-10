@@ -28,6 +28,10 @@ service cloud.firestore {
       return isStaff() && staffDoc().role == 'admin';
     }
 
+    function canWrite() {
+      return isStaff() && staffDoc().role in ['admin', 'editor'];
+    }
+
     function optStr(d, k, max) {
       return !(k in d) || (d[k] is string && d[k].size() <= max);
     }
@@ -40,7 +44,7 @@ service cloud.firestore {
         && d.keys().hasOnly(['role', 'name', 'addedBy', 'addedAt', 'note'])
         && d.keys().hasAll(['role'])
         && d.role is string
-        && d.role in ['admin', 'editor']
+        && d.role in ['admin', 'editor', 'viewer']
         && optStr(d, 'name', 200)
         && optStr(d, 'addedBy', 320)
         && optStr(d, 'note', 1000)
@@ -48,9 +52,9 @@ service cloud.firestore {
     }
 
     match /staff/{email} {
-      // own doc (for login gate) or any doc if staff
-      allow get: if (isSignedIn() && email == myEmail()) || isStaff();
-      allow list: if isStaff();
+      // own doc (login gate) or admin; editors/viewers cannot read others
+      allow get: if (isSignedIn() && email == myEmail()) || isAdmin();
+      allow list: if isAdmin();
       allow create, update: if isAdmin() && validStaff(email);
       // admins cannot delete their own doc (avoid lockout)
       allow delete: if isAdmin() && email != myEmail();
@@ -58,10 +62,19 @@ service cloud.firestore {
 
     // ---------- PII registry ----------
     match /participant_registry/{code} {
-      allow read: if isStaff();
-      allow create, update: if isStaff()
+      allow read: if canWrite();
+      allow create, update: if canWrite()
         && request.resource.data.code is string
         && request.resource.data.code == code
+        && request.resource.data.keys().size() <= 100;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- PII farmer profiles ----------
+    match /farmer_profiles/{code} {
+      allow read: if canWrite();
+      allow create, update: if canWrite()
+        && (!('code' in request.resource.data) || request.resource.data.code == code)
         && request.resource.data.keys().size() <= 100;
       allow delete: if isAdmin();
     }
@@ -69,9 +82,17 @@ service cloud.firestore {
     // ---------- meta (counters) ----------
     match /meta/{docId} {
       allow read: if isStaff();
-      allow create, update: if isStaff()
+      allow create, update: if canWrite()
         && request.resource.data.keys().size() <= 100;
-      allow delete: if isStaff();
+      allow delete: if canWrite();
+    }
+
+    // ---------- public aggregate summary (counts only) ----------
+    match /public_summary/{docId} {
+      allow read: if true;
+      allow create, update: if canWrite()
+        && request.resource.data.keys().size() <= 100;
+      allow delete: if isAdmin();
     }
 
     // ---------- Dashboard collections ----------
@@ -90,21 +111,24 @@ service cloud.firestore {
         'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
         'master_command_logs', 'master_command_tasks', 'master_command_events',
         'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
-        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events',
+        'ta_log', 'farmer_outcomes', 'form_catalog'
       ];
-      allow create, update: if isStaff() && validAppDoc() && col in [
+      allow create, update: if canWrite() && validAppDoc() && col in [
         'wkkf_reports', 'wkkf_meta', 'wkkf_surveys_market', 'wkkf_surveys_mall',
         'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
         'master_command_logs', 'master_command_tasks', 'master_command_events',
         'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
-        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events',
+        'ta_log', 'farmer_outcomes', 'form_catalog'
       ];
-      allow delete: if isStaff() && col in [
+      allow delete: if canWrite() && col in [
         'wkkf_reports', 'wkkf_meta', 'wkkf_surveys_market', 'wkkf_surveys_mall',
         'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
         'master_command_logs', 'master_command_tasks', 'master_command_events',
         'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
-        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events',
+        'ta_log', 'farmer_outcomes', 'form_catalog'
       ];
     }
 

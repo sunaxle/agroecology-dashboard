@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Community Impact at a Glance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;font-family:Inter,-apple-system,sans-serif;background:#f1f5f2;color:#0f172a}
+    header{background:linear-gradient(135deg,#1b4332,#2d6a4f);color:#fff;padding:2.5rem 1.25rem;text-align:center}
+    header h1{margin:0 0 .4rem;font-size:1.8rem}
+    header p{margin:0;opacity:.9;font-size:.95rem}
+    main{max-width:960px;margin:0 auto;padding:1.5rem 1rem 3rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem}
+    .card{background:#fff;border-radius:14px;padding:1.25rem;box-shadow:0 2px 10px rgba(0,0,0,.06);text-align:center}
+    .num{font-size:2.2rem;font-weight:700;color:#1b4332}
+    .lab{font-size:.85rem;color:#475569;margin-top:.2rem}
+    .note{margin-top:1.5rem;font-size:.78rem;color:#64748b;text-align:center;line-height:1.6}
+    #status{text-align:center;color:#64748b;padding:2rem}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌱 Community Impact at a Glance</h1>
+    <p>UTRGV Agroecology / Hub of Prosperity &amp; Sentli Center for Regenerative Agriculture</p>
+  </header>
+  <main>
+    <div id="status">Loading...</div>
+    <div class="grid" id="grid" style="display:none"></div>
+    <p class="note" id="note" style="display:none">Totals shown are counts only. No personal information is shared on this page.<br>Supported in part by the W.K. Kellogg Foundation.</p>
+  </main>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script>
+    firebase.initializeApp({apiKey:"AIzaSyBnTnx7-DIPo2fv-q169akzKgJxVS2Jk4Q",authDomain:"kellogg-dashboard.firebaseapp.com",projectId:"kellogg-dashboard",storageBucket:"kellogg-dashboard.firebasestorage.app",messagingSenderId:"527209517018",appId:"1:527209517018:web:15e9cb82173bd5e83e7ae3"});
+    const items=[['attendances','Participations in our programs'],['events','Events held'],['trainings','Hands-on trainings'],['communities','Communities reached'],['festivals','Farm-to-Family festivals'],['mallReached','People reached by our mobile lab'],['farmersAssisted','Farmers coached one-on-one'],['snapFamilies','Families using SNAP / Double Up'],['snapDollars','Healthy-food dollars redeemed ($)']];
+    firebase.firestore().collection('public_summary').doc('current').get().then(function(d){
+      var s=document.getElementById('status');
+      if(!d.exists){s.textContent='Numbers will appear here soon.';return;}
+      var x=d.data(); s.style.display='none';
+      var g=document.getElementById('grid'); g.style.display='grid';
+      g.innerHTML=items.filter(function(i){return Number(x[i[0]])>0;}).map(function(i){return '<div class="card"><div class="num">'+(i[0]==='snapDollars'?'$':'')+Number(x[i[0]]).toLocaleString()+'</div><div class="lab">'+i[1]+'</div></div>';}).join('');
+      document.getElementById('note').style.display='block';
+    }).catch(function(){document.getElementById('status').textContent='This page is not available right now.';});
+  </script>
+</body>
+</html>

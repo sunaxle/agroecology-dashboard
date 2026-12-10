@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-funder="kellogg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORM-05 CSA / Farm2Go Delivery Tally</title>
+<link rel="stylesheet" href="forms.css">
+</head>
+<body data-form-id="FORM-05" data-title-en="CSA / Farm2Go Delivery Tally" data-title-es="Conteo de entregas CSA / Farm2Go">
+<div class="page">
+<div id="form-header"></div>
+
+<div class="row2">
+<div><div class="lab" data-en="Delivery cycle (dates)" data-es="Ciclo de entregas (fechas)"></div><span class="line"></span></div>
+<div><div class="lab" data-en="Completed by (staff)" data-es="Completado por (personal)"></div><span class="line"></span></div>
+</div>
+
+<p class="small" data-en="Count each household once per cycle. A family is a household, not each person." data-es="Cuente cada hogar una sola vez por ciclo. Una familia es un hogar, no cada persona."></p>
+
+<table class="grid">
+<thead><tr>
+<th data-en="City" data-es="Ciudad"></th>
+<th class="c" data-en="Households this cycle" data-es="Hogares este ciclo"></th>
+<th class="c" data-en="New households" data-es="Hogares nuevos"></th>
+<th class="c" data-en="SNAP / WIC households" data-es="Hogares con SNAP / WIC"></th>
+</tr></thead>
+<tbody><tr data-repeat="10"><td></td><td></td><td></td><td></td></tr></tbody>
+<tfoot><tr><th data-en="TOTAL" data-es="TOTAL"></th><td></td><td></td><td></td></tr></tfoot>
+</table>
+
+<h2 data-en="Local producers supplying this cycle" data-es="Productores locales que surten este ciclo"></h2>
+<table class="grid">
+<thead><tr><th data-en="Name of farm" data-es="Nombre de la granja"></th><th data-en="Products" data-es="Productos"></th></tr></thead>
+<tbody><tr data-repeat="8"><td></td><td></td></tr></tbody>
+</table>
+
+<div class="lab" style="margin-top:10px" data-en="Notes" data-es="Notas"></div>
+<span class="line"></span><span class="line"></span>
+
+<div id="form-footer"></div>
+</div>
+<script src="forms.js"></script>
+</body>
+</html>

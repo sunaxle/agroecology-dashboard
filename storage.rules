@@ -11,12 +11,17 @@ service firebase.storage {
         && firestore.exists(/databases/(default)/documents/staff/$(request.auth.token.email.lower()));
     }
 
+    function canWrite() {
+      return isStaff()
+        && firestore.get(/databases/(default)/documents/staff/$(request.auth.token.email.lower())).data.role in ['admin', 'editor'];
+    }
+
     match /event_photos/{file} {
       allow read: if isStaff();
-      allow create, update: if isStaff()
+      allow create, update: if canWrite()
         && request.resource.contentType.matches('image/.*')
         && request.resource.size < 6 * 1024 * 1024;
-      allow delete: if isStaff();
+      allow delete: if canWrite();
     }
 
     // Default deny everything else.

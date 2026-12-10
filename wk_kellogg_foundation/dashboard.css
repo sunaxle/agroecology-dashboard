@@ -1132,3 +1132,27 @@ body {
 }
 
 
+
+
+/* ---- Event profile modal ---- */
+.event-profile-modal { display:none; position:fixed; inset:0; z-index:9000; background:rgba(15,23,42,0.6); align-items:flex-start; justify-content:center; padding:2rem 1rem; overflow-y:auto; }
+.event-profile-modal.active { display:flex; }
+.event-profile-card { background:#fff; border-radius:14px; width:100%; max-width:760px; padding:1.5rem 1.75rem; box-shadow:0 24px 60px rgba(0,0,0,0.35); }
+
+/* ---- Viewer (funder) role: read-only ---- */
+.role-viewer .report-form-card,
+.role-viewer .survey-panel form,
+.role-viewer .entry-mode-toggle,
+.role-viewer .btn-del-survey,
+.role-viewer #btnImportExcel,
+.role-viewer #formStaff { display:none !important; }
+
+/* ---- Printing ---- */
+@media print {
+  .sidebar, #staffUserBar, .no-print, .btn-submit, .btn-secondary, .db-sync-status { display:none !important; }
+  .main-content { margin:0 !important; padding:0 !important; width:100% !important; }
+  body { background:#fff !important; }
+  .card { box-shadow:none !important; break-inside:avoid; }
+  .event-profile-modal { position:static; background:none; padding:0; }
+  .event-profile-card { box-shadow:none; max-width:none; }
+}

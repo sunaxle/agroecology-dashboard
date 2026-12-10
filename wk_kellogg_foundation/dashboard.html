@@ -78,6 +78,18 @@
         </a>
       </li>
       <li>
+        <a href="#report" class="nav-link" data-target="report-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          Report &amp; Forecast
+        </a>
+      </li>
+      <li>
+        <a href="#forms" class="nav-link" data-target="forms-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
+          Forms Library
+        </a>
+      </li>
+      <li id="navParticipants">
         <a href="#participants" class="nav-link" data-target="participants-view">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
           Participants
@@ -327,6 +339,7 @@
         <p class="section-subtitle">Log event details, attendee information, and submit photos to the central project workbook.</p>
       </div>
 
+      <div id="attentionReporting"></div>
       <div class="reporting-container">
         
         <!-- Submission Form -->
@@ -631,7 +644,8 @@
 </div>
 <div class="form-row">
 <div class="form-group"><label>Families who used SNAP / Double Up</label><input type="number" id="sm-s-count" min="1" required placeholder="e.g. 62"></div>
-<div class="form-group"><label>Total $ redeemed (optional)</label><input type="number" id="sm-s-amount" min="0" step="0.01" placeholder="e.g. 1400.00"></div>
+<div class="form-group"><label>Total SNAP + Double Up $ redeemed (optional)</label><input type="number" id="sm-s-amount" min="0" step="0.01" placeholder="e.g. 1400.00"></div>
+<div class="form-group"><label>of which Double Up bonus $ (optional)</label><input type="number" id="sm-s-dufb" min="0" step="0.01" placeholder="e.g. 450.00"></div>
 </div>
 <div class="form-group">
 <label>Hosted By</label>
@@ -1335,6 +1349,36 @@
         </div>
       </section>
 
+      <!-- REPORT & FORECAST VIEW -->
+      <section id="report-view" class="view-section">
+        <header class="section-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h2>Report &amp; Forecast</h2>
+            <p>A ready-to-share progress report built from your live data, with pace and end-of-grant projections for every goal.</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end;">
+            <div><label style="font-size:0.72rem; font-weight:600;">From</label><br><input type="date" id="rp-start" style="padding:0.4rem; border:1px solid var(--border-color); border-radius:8px;"></div>
+            <div><label style="font-size:0.72rem; font-weight:600;">To</label><br><input type="date" id="rp-end" style="padding:0.4rem; border:1px solid var(--border-color); border-radius:8px;"></div>
+            <button type="button" class="btn-secondary" id="btnReportCsv">📥 Goals CSV</button>
+            <button type="button" class="btn-submit" id="btnReportPrint" style="margin-top:0;">🖨️ Print / Save PDF</button>
+          </div>
+        </header>
+        <div id="reportOutput"></div>
+      </section>
+
+      <!-- FORMS LIBRARY VIEW -->
+      <section id="forms-view" class="view-section">
+        <header class="section-header">
+          <h2>Forms Library</h2>
+          <p>Blank printable forms in English and Spanish: sign-in sheets, surveys, market tallies, TA logs and more. Pick the funder to add the right wording.</p>
+        </header>
+        <div class="card">
+          <p style="line-height:1.7;">The library has its own page so you can print straight from it. It keeps the English and Spanish versions side by side and shows the USDA civil rights statement only on BFRDP forms.</p>
+          <p style="margin-top:1rem;"><a class="btn-submit" style="display:inline-block; text-decoration:none;" href="../forms/index.html" target="_blank" rel="noopener">Open the Forms Library →</a></p>
+          <p class="text-secondary" style="font-size:0.78rem; margin-top:1rem;">Have a bilingual staff member review the Spanish before you use it. Use your organization's approved photo release before photographing participants.</p>
+        </div>
+      </section>
+
       <!-- COMPILED GRANT PROGRESS REPORT VIEW -->
       <section id="compiled-view" class="view-section">
         <header class="section-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
@@ -1353,6 +1397,8 @@
             </button>
           </div>
         </header>
+
+        <div id="attentionCompiled"></div>
 
         <!-- Executive Metrics KPI Cards Grid -->
         <div class="kpi-summary-grid">
@@ -1510,6 +1556,13 @@
           </div>
         </div>
 
+        <!-- SNAP / Double Up dollars -->
+        <div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
+          <h3 style="margin-bottom:0.35rem;">🥦 SNAP &amp; Double Up Dollars Redeemed</h3>
+          <p class="text-secondary" style="font-size:0.85rem; margin:0 0 1rem;">Dollars and families from market entries, with a projection to the end of the grant.</p>
+          <div id="snapDashboard"></div>
+        </div>
+
         <!-- Participant ZIP Code Map -->
         <div class="card" style="margin-top: 1.5rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
@@ -1571,6 +1624,7 @@
                   <th>Attendees / Participants</th>
                   <th>Impact / Key Details</th>
                   <th>Photo Album</th>
+                  <th>Profile</th>
                 </tr>
               </thead>
               <tbody>
@@ -1582,6 +1636,11 @@
       </section>
 
   </main>
+
+  <!-- Event Profile Modal -->
+  <div id="eventProfileModal" class="event-profile-modal" role="dialog" aria-modal="true">
+    <div class="event-profile-card" id="eventProfileBody"></div>
+  </div>
 
   <!-- Photo Lightbox Modal -->
   <div id="imageLightboxModal" class="image-lightbox-modal" onclick="this.classList.remove('active')">
@@ -1597,6 +1656,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../shared/staff_auth.js?v=1"></script>
-  <script src="dashboard.js?v=20261210e"></script>
+  <script src="dashboard.js?v=20261210f"></script>
 </body>
 </html>

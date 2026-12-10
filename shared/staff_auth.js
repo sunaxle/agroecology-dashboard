@@ -173,6 +173,7 @@
       if (!snap.exists) { showNotApproved(email); return; }
       var d = snap.data() || {};
       window.STAFF = { email: email, role: d.role || 'editor', name: d.name || '' };
+      if (window.STAFF.role === 'viewer') document.documentElement.classList.add('role-viewer');
       if (!staffReady) {
         staffReady = true;
         document.documentElement.classList.remove('staff-locked');
