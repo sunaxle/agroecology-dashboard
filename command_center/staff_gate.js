@@ -12,11 +12,9 @@
   var STAFF_PIN = '2026';
 
   function isUnlocked() {
-    try {
-      return window.localStorage.getItem(STORAGE_KEY) === UNLOCK_TOKEN;
-    } catch (e) {
-      return false;
-    }
+    // The old client-side PIN was visible in public code and gave no real protection.
+    // Access is now enforced by staff sign-in (shared/staff_auth.js) and Firestore rules.
+    return true;
   }
 
   function setUnlocked(unlocked) {

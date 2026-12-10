@@ -66,10 +66,18 @@
           Sites &amp; Equipment
         </a>
       </li>
+      <li>
+        <a href="#digester" class="nav-link" data-target="digester-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          Grant Radar &amp; Bot
+        </a>
+      </li>
     </ul>
 
     <div class="sidebar-footer">
       <div class="sidebar-footer-title">Direct Hub Launchers</div>
+      <a href="../rgv_food_system_solutions.html">🌎 10-Agent RGV Food Solutions Hub →</a>
+      <a href="../fbrgv_civic_voice_demo.html">📣 "I Am Hungry" Civic Engine →</a>
       <a href="../wk_kellogg_foundation/dashboard.html">🌾 W.K. Kellogg Grant Hub →</a>
       <a href="../bfrdp_grant/dashboard.html">🏛️ USDA-NIFA BFRDP Hub →</a>
       <a href="../campuses.html">🌳 Cool Schools 14-ISD GIS →</a>
@@ -962,6 +970,27 @@
       </div>
     </section>
 
+    <!-- =========================================================
+         VIEW 8: DAILY GRANT RADAR & DIGESTER ROBOT (#digester-view)
+         ========================================================= -->
+    <section id="digester-view" class="view-section">
+      <div class="view-header">
+        <div class="view-header-title">
+          <h2>🤖 Daily Grant Scraper &amp; Operations Digester Robot</h2>
+          <p>Autonomous Cloud (GitHub Actions 6:00 AM CT) + Local Hotspot Catch-Up Engine · Live Grants.gov API + Foundations + Team Bandwidth Packages</p>
+        </div>
+        <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+          <a href="../digests/latest_digest.md" target="_blank" class="btn btn-secondary btn-sm">📄 Open Latest Markdown Digest</a>
+          <a href="../digests/latest_digest_email.html" target="_blank" class="btn btn-secondary btn-sm">✉️ Preview Email Briefing</a>
+          <a href="../DIGESTER_PLAYBOOK.md" target="_blank" class="btn btn-secondary btn-sm">📘 Robot Playbook</a>
+        </div>
+      </div>
+
+      <div id="digesterViewContainer">
+        <!-- Populated dynamically by digester_ui.js -->
+      </div>
+    </section>
+
   </main>
 
   <!-- =========================================================
@@ -1120,7 +1149,10 @@
     </div>
   </div>
 
+  <script src="../shared/staff_auth.js?v=1"></script>
   <script src="dashboard.js"></script>
   <script src="ux_enhancements.js"></script>
+  <script src="digester_data.js"></script>
+  <script src="digester_ui.js"></script>
 </body>
 </html>

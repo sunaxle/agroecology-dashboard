@@ -17,13 +17,13 @@
 ### 🏛️ Program Leadership & Core Team
 | Name / Role | Institution / Affiliation | Core Responsibilities | Contact / Status |
 | :--- | :--- | :--- | :--- |
-| **Dr. Alexis Racelis**<br>Lead PI & Project Director | UTRGV / SARA | Overall grant execution, PI oversight, regional partner alignment | `alexis.racelis@utrgv.edu` |
-| **Dr. Lockman**<br>Narrative & Strategy Lead | UTRGV | Grant narrative drafting, academic reporting, program evaluation | Active narrative writer |
-| **Aisha**<br>Grants & Compliance Officer | UTRGV Grants / SARA | Non-narrative compliance, budget reconciliation, documentation checklist | Coordination lead |
-| **Alex & Valdez**<br>GIS & Farmer Mapping | UTRGV Geospatial / Agroecology | 8-County spatial mapping, producer intake geodatabase, regional targeting | Active GIS lead |
+| **Dr. Alexis Racelis**<br>Lead PI & Project Director | UTRGV Agroecology Lab & Hub of Prosperity | Overall grant execution, PI oversight, narrative strategy & regional partner alignment | `alexis.racelis@utrgv.edu` |
+| **Desiderio "Desi" Romero**<br>Field Trials, Telemetry & Grant Strategy | UTRGV Agroecology Lab | Cover crop/silvopasture trials, sensor telemetry, microclimate validation & AI grant swarm oversight | Technical trials & strategy lead |
+| **Juan & Demetrio**<br>Field Incubation Leads | Hub of Prosperity | Breaking ground, tractor operations, Tier 1 incubator plot allocation & grower mentorship | Field operations |
+| **Maria Gonzalez**<br>Hub Farm Manager | Hub of Prosperity | Daily farm operations, crop succession, harvest logistics & Saturday Farm Stand | Hub farm manager |
 | **Annalise**<br>Budget & Financial Liaison | UTRGV / Project Admin | Budget capacity monitoring, subcontracts (Kitchen Table Consultants) | Active budget admin |
-| **Juan & Demetrio**<br>Field Incubation Leads | Hub of Prosperity | Breaking ground, tractor operations, Tier 1 incubator plot allocation | Field operations |
-| **Desiderio / Desi**<br>Field Trials & Sensor Telemetry | UTRGV Agroecology | Cover crop trials, soil moisture/sensor telemetry, microclimate validation | Technical trials lead |
+| **Aisha** *(External Dept: SARA)*<br>Grants & Compliance Officer | SARA (Separate Department) | Inter-departmental non-narrative compliance & documentation coordination | SARA liaison |
+| **Valdez** *(External Dept: SARA)*<br>GIS & Spatial Mapping | SARA (Separate Department) | Inter-departmental 8-County spatial mapping & producer geodatabase support | SARA GIS liaison |
 
 ### 🚜 Contractors, Field Instructors & Liaisons
 | Name / Role | Organization | Focus Area | Status |

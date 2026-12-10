@@ -6,7 +6,9 @@
   <title>UTRGV Agroecology & Hub of Prosperity - Shared Residency Whiteboard</title>
   <!-- Firebase Cloud Realtime Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="shared/staff_auth.js?v=1"></script>
   <style>
     /* =========================================
        FIELD NOTEBOOK / COMMUNITY BOARD AESTHETIC
@@ -1146,6 +1148,7 @@
   <div id="toast">Message copied!</div>
 
   <script>
+(window.whenStaffReady || function (f) { f(); })(function () {
     const DEFAULT_EVENTS = [
       {
         id: "hub-gardening-101",
@@ -1615,7 +1618,7 @@
         messagingSenderId: "527209517018"
       };
       if (typeof firebase !== "undefined") {
-        firebase.initializeApp(firebaseConfig);
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
 
         // Realtime Cloud Listener
@@ -1835,6 +1838,8 @@
     // Initialize with current language
     setLanguage(currentLang);
     renderCards();
-  </script>
+  
+});
+</script>
 </body>
 </html>

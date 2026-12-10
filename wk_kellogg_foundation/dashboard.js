@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+(window.whenStaffReady || (f => document.addEventListener('DOMContentLoaded', f)))(() => {
 
   // ==========================================
   // Firebase Configuration & Initialization
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
       db = firebase.firestore();
 
       if (firebase.auth) {
-        firebase.auth().signInAnonymously().then(() => {
+        Promise.resolve().then(() => {
           updateSyncStatus(true, 'Live Cloud Sync Active');
         }).catch((authErr) => {
           console.warn("Firebase anonymous auth error:", authErr);
@@ -545,6 +545,94 @@ document.addEventListener('DOMContentLoaded', () => {
     return 1;
   }
 
+  // ==========================================
+  // Participant codes (names live only in the staff-only registry)
+  // ==========================================
+  function attLabel(a) { return a ? (a.code || a.name || 'Unnamed') : 'Unnamed'; }
+  const STAFF_NAME_RE = /^(maria gonzalez|katelyn amador|katy amador|quinn mejia|desi romero|desiderio romero|alexis racelis|dr alexis racelis|stephanie kasper)$/;
+  function normName(n) {
+    return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^thomas /, 'tom ');
+  }
+  let participantRegistry = [];
+
+  async function nextParticipantNumber() {
+    const ref = db.collection('meta').doc('participant_counter');
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const n = snap.exists && Number(snap.data().next) > 0 ? Number(snap.data().next) : 1;
+      tx.set(ref, { next: n + 1 });
+      return n;
+    });
+  }
+
+  // Turn a typed attendee (name/email/phone) into a code. Contact details go to the registry only.
+  async function resolveParticipant(att) {
+    const location = att.location || '';
+    if (att.code) return { code: att.code, location, ...(att.staff ? { staff: true } : {}) };
+    const name = (att.name || '').trim();
+    if (!name) return null;
+    if (!db) throw new Error('Not connected to the database');
+    const key = normName(name);
+    const found = await db.collection('participant_registry').where('nameKey', '==', key).limit(1).get();
+    if (!found.empty) {
+      const d = found.docs[0];
+      const data = d.data();
+      const upd = {};
+      if (att.email && !data.email) upd.email = att.email;
+      if (att.phone && !data.phone) upd.phone = att.phone;
+      if (Object.keys(upd).length) await d.ref.set(upd, { merge: true });
+      return { code: d.id, location, ...(data.staff ? { staff: true } : {}) };
+    }
+    const n = await nextParticipantNumber();
+    const code = 'P-' + String(n).padStart(4, '0');
+    const isStaff = STAFF_NAME_RE.test(key);
+    await db.collection('participant_registry').doc(code).set({
+      code, name, nameKey: key, email: att.email || '', phone: att.phone || '', staff: isStaff,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      createdBy: (window.STAFF && window.STAFF.email) || ''
+    });
+    return { code, location, ...(isStaff ? { staff: true } : {}) };
+  }
+
+  function renderParticipants() {
+    const tbody = document.querySelector('#participantsTable tbody');
+    if (!tbody) return;
+    const isAdmin = window.STAFF && window.STAFF.role === 'admin';
+    const counts = {};
+    reports.forEach(r => {
+      const seen = new Set();
+      (r.attendees || []).forEach(a => { if (a && a.code && !seen.has(a.code)) { seen.add(a.code); counts[a.code] = (counts[a.code] || 0) + 1; } });
+    });
+    const q = (document.getElementById('participantSearch')?.value || '').toLowerCase().trim();
+    const people = participantRegistry.filter(p => !p.staff);
+    const rows = participantRegistry
+      .map(p => ({ ...p, events: counts[p.code] || 0 }))
+      .filter(p => !q || p.code.toLowerCase().includes(q) || (isAdmin && (p.name || '').toLowerCase().includes(q)))
+      .sort((a, b) => b.events - a.events || a.code.localeCompare(b.code));
+    tbody.innerHTML = rows.length === 0
+      ? `<tr><td colspan="5" style="text-align:center; color: var(--text-secondary); padding:1rem;">No participants yet.</td></tr>`
+      : rows.map(p => {
+          const pct = Math.min(100, Math.round((p.events / 5) * 100));
+          const done = p.events >= 5;
+          return `<tr>
+            <td><strong>${p.code}</strong>${p.staff ? ' <span class="tag" style="font-size:0.68rem;">staff</span>' : ''}</td>
+            <td>${isAdmin ? (p.name || '') : '<span style="color:#94A3B8;">admin only</span>'}</td>
+            <td>${p.events}</td>
+            <td style="min-width:150px;"><div style="background:#E2E8F0; border-radius:6px; height:10px;"><div style="background:${done ? '#16A34A' : 'var(--primary-color)'}; width:${pct}%; height:10px; border-radius:6px;"></div></div></td>
+            <td>${p.staff ? '\u2014' : (done ? '\u2705 5+ sessions' : (5 - p.events) + ' to go')}</td>
+          </tr>`;
+        }).join('');
+    const sum = document.getElementById('participantSummary');
+    if (sum) {
+      const tracked = people.length;
+      const two = people.filter(p => (counts[p.code] || 0) >= 2).length;
+      const five = people.filter(p => (counts[p.code] || 0) >= 5).length;
+      const chip = (t) => `<span class="tag tag-primary" style="font-size:0.78rem;">${t}</span>`;
+      sum.innerHTML = [chip(`${tracked} tracked participants`), chip(`${two} came to 2+ events`), chip(`${five} reached 5+ sessions`)].join(' ');
+    }
+  }
+
   function getRecordAttendeeCount(record) {
     if (!record) return 0;
     const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
@@ -799,7 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const tr = document.createElement('tr');
       const attendeeCount = getRecordAttendeeCount(record);
       const namedList = Array.isArray(record.attendees) && record.attendees.length > 0
-        ? record.attendees.map(a => a.name || 'Unnamed').filter(Boolean).join(', ')
+        ? record.attendees.map(a => attLabel(a)).filter(Boolean).join(', ')
         : '';
       const subLabel = namedList
         ? namedList
@@ -835,6 +923,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateCalendarLiveFeeds();
     updateCompiledReport();
     renderZipTable();
+    renderParticipants();
   }
 
   if (filterReportingSeason) {
@@ -1073,6 +1162,21 @@ document.addEventListener('DOMContentLoaded', () => {
       if (submitBtn) submitBtn.textContent = 'Saving Record...';
 
       const rawPhotoLink = document.getElementById('r-photo-link')?.value.trim() || '';
+
+      // Names/emails/phones go to the staff-only registry; the event keeps participant codes only.
+      const codedAttendees = [];
+      try {
+        for (const a of attendeesList) {
+          const c = await resolveParticipant(a);
+          if (c) codedAttendees.push(c);
+        }
+      } catch (regErr) {
+        console.error('Participant registry error:', regErr);
+        showToast('Could not save participants (' + (regErr.code || regErr.message || 'error') + '). Nothing was submitted.', 'error');
+        if (uploadProgressBox) uploadProgressBox.style.display = 'none';
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Record'; }
+        return;
+      }
       const parseOptNum = (id) => {
         const raw = document.getElementById(id)?.value;
         if (raw === undefined || raw === null || String(raw).trim() === '') return null;
@@ -1125,7 +1229,7 @@ document.addEventListener('DOMContentLoaded', () => {
         evalMetrics: evalMetrics,
         photoLink: rawPhotoLink || (uploadedPhotoUrls.length > 0 ? uploadedPhotoUrls[0] : ''),
         photos: uploadedPhotoUrls,
-        attendees: attendeesList
+        attendees: codedAttendees
       };
 
       try {
@@ -1491,6 +1595,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (r.attendees && Array.isArray(r.attendees)) {
         r.attendees.forEach(a => {
+          if (a.staff) return;
+          if (a.code) { attendeeSet.add(a.code); return; }
           const cleanName = (a.name || '').trim();
           if (cleanName && !staffExcludeRe.test(cleanName)) {
             attendeeSet.add(cleanName.toLowerCase().replace(/^thomas\s+/, 'tom '));
@@ -1710,7 +1816,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       reports.forEach(r => {
         const count = getRecordAttendeeCount(r);
-        const names = r.attendees ? r.attendees.map(a => a.name).filter(Boolean).join(', ') : '';
+        const names = r.attendees ? r.attendees.map(a => attLabel(a)).filter(Boolean).join(', ') : '';
         allEntries.push({
           date: r.date || 'N/A',
           site: getSite(r),
@@ -1870,7 +1976,7 @@ document.addEventListener('DOMContentLoaded', () => {
       reports.forEach(r => {
         const count = getRecordAttendeeCount(r);
         const m = r.evalMetrics || {};
-        const names = r.attendees ? r.attendees.map(a => `${a.name} (${a.location || ''})`).join('; ') : '';
+        const names = r.attendees ? r.attendees.map(a => `${attLabel(a)} (${a.location || ''})`).join('; ') : '';
         const row = [
           `"${r.date || ''}"`,
           `"${r.type || ''}"`,
@@ -2016,7 +2122,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let csv = 'Record Type,Date,Location/City/Name,Category/Topic,Detail 1,Detail 2,Detail 3\n';
       
       reports.forEach(r => {
-        const names = r.attendees ? r.attendees.map(a => a.name).join('; ') : '';
+        const names = r.attendees ? r.attendees.map(a => attLabel(a)).join('; ') : '';
         csv += `"Activity Event","${r.date || ''}","${r.status || ''}","${(r.topic || '').replace(/"/g, '""')}","Attendees: ${getRecordAttendeeCount(r)}","${names.replace(/"/g, '""')}","${r.photoLink || ''}"\n`;
       });
 
@@ -2141,6 +2247,67 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initial compiled report trigger
   updateCompiledReport();
+
+  // ----- Participant registry listener + search/export -----
+  if (db) {
+    db.collection('participant_registry').onSnapshot((snap) => {
+      participantRegistry = [];
+      snap.forEach(d => participantRegistry.push(d.data()));
+      renderParticipants();
+    }, (err) => console.warn('Registry listener warning:', err));
+  }
+  document.getElementById('participantSearch')?.addEventListener('input', renderParticipants);
+  document.getElementById('btnExportRegistry')?.addEventListener('click', () => {
+    if (!(window.STAFF && window.STAFF.role === 'admin')) { showToast('Only admins can export the registry.', 'warning'); return; }
+    const counts = {};
+    reports.forEach(r => { const seen = new Set(); (r.attendees || []).forEach(a => { if (a && a.code && !seen.has(a.code)) { seen.add(a.code); counts[a.code] = (counts[a.code] || 0) + 1; } }); });
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    let csv = 'Code,Name,Email,Phone,Staff,Events Attended\n';
+    participantRegistry.slice().sort((a, b) => a.code.localeCompare(b.code)).forEach(p => {
+      csv += [q(p.code), q(p.name), q(p.email), q(p.phone), p.staff ? 'yes' : 'no', counts[p.code] || 0].join(',') + '\n';
+    });
+    downloadCsvFile(csv, `Participant_Registry_PRIVATE_${new Date().toISOString().split('T')[0]}.csv`);
+  });
+
+  // ----- Staff access (admins only) -----
+  const navStaff = document.getElementById('navStaffAccess');
+  if (window.STAFF && window.STAFF.role === 'admin' && navStaff) {
+    navStaff.style.display = '';
+    const staffBody = document.querySelector('#staffTable tbody');
+    const renderStaff = (docs) => {
+      staffBody.innerHTML = docs.map(d => `<tr>
+        <td>${d.id}</td><td>${d.name || ''}</td><td><span class="tag ${d.role === 'admin' ? 'tag-primary' : ''}">${d.role}</span></td>
+        <td>${d.id === window.STAFF.email ? '<em>you</em>' : `<button type="button" class="btn-del-staff" data-id="${d.id}" style="background:none; border:none; color:#B91C1C; cursor:pointer; font-weight:700;">Remove</button>`}</td>
+      </tr>`).join('');
+    };
+    if (db) db.collection('staff').onSnapshot((snap) => {
+      const docs = []; snap.forEach(d => docs.push({ id: d.id, ...d.data() }));
+      docs.sort((a, b) => a.id.localeCompare(b.id));
+      renderStaff(docs);
+    }, (err) => console.warn('Staff list warning:', err));
+    document.getElementById('formStaff')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = (document.getElementById('st-email').value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+$/.test(email)) { showToast('Enter a valid email.', 'warning'); return; }
+      try {
+        await db.collection('staff').doc(email).set({
+          role: document.getElementById('st-role').value,
+          name: (document.getElementById('st-name').value || '').trim(),
+          addedBy: window.STAFF.email,
+          addedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast(`${email} approved.`, 'success');
+        e.target.reset();
+      } catch (err) { showToast('Could not add (' + (err.code || 'error') + ').', 'error'); }
+    });
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('.btn-del-staff');
+      if (!b) return;
+      if (!confirm('Remove access for ' + b.getAttribute('data-id') + '?')) return;
+      try { await db.collection('staff').doc(b.getAttribute('data-id')).delete(); showToast('Access removed.', 'success'); }
+      catch (err) { showToast('Could not remove (' + (err.code || 'error') + ').', 'error'); }
+    });
+  }
 
 });
 

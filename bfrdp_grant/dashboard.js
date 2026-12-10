@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+(window.whenStaffReady || (f => document.addEventListener('DOMContentLoaded', f)))(() => {
 
   // ========================================================
   // Toast Notification System
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
       db = firebase.firestore();
 
       if (firebase.auth) {
-        firebase.auth().signInAnonymously().then(() => {
+        Promise.resolve().then(() => {
           updateSyncStatus(true, 'Live Firestore Sync Active');
           initFirestoreListeners();
         }).catch((authErr) => {
@@ -223,9 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const defaultContacts = [
     // Core Leadership
     { name: "Dr. Alexis Racelis", title: "Lead PI & Project Director", org: "UTRGV / SARA", county: "Hidalgo / Edinburg", category: "leadership", status: "active", info: "alexis.racelis@utrgv.edu", role: "Overall Project Director" },
-    { name: "Dr. Lockman", title: "Narrative & Strategy Lead", org: "UTRGV", county: "Regional", category: "leadership", status: "active", info: "lockman@utrgv.edu", role: "Grant Narrative & Evaluation" },
-    { name: "Aisha", title: "Grants & Compliance Officer", org: "UTRGV Grants Admin", county: "Regional", category: "leadership", status: "active", info: "aisha.grants@utrgv.edu", role: "Federal Compliance & Checklists" },
-    { name: "Alex & Valdez", title: "GIS & Spatial Analysts", org: "UTRGV Agroecology", county: "8 Counties", category: "leadership", status: "active", info: "gis.agroecology@utrgv.edu", role: "8-County Producer Mapping" },
+    { name: "Aisha (SARA Dept)", title: "SARA Grants & Compliance Liaison", org: "SARA (Separate Department)", county: "Regional", category: "leadership", status: "active", info: "aisha.grants@utrgv.edu", role: "Inter-Departmental Compliance Liaison" },
+    { name: "Valdez (SARA Dept)", title: "SARA GIS & Spatial Analyst", org: "SARA (Separate Department)", county: "8 Counties", category: "leadership", status: "active", info: "gis.agroecology@utrgv.edu", role: "Inter-Departmental 8-County GIS Support" },
     { name: "Annalise", title: "Budget & Financial Liaison", org: "UTRGV Project Admin", county: "Regional", category: "leadership", status: "active", info: "annalise.admin@utrgv.edu", role: "Budget Capacity & Subcontracts" },
     { name: "Juan & Demetrio", title: "Field Operations Leads", org: "Hub of Prosperity", county: "Hidalgo / Edinburg", category: "leadership", status: "active", info: "hub.field@utrgv.edu", role: "Incubator Groundbreaking & Plots" },
     { name: "Desiderio / Desi", title: "Field Trials & Telemetry Lead", org: "UTRGV Agroecology", county: "Hidalgo / Cameron", category: "leadership", status: "active", info: "desi.trials@utrgv.edu", role: "Cover Crops & Sensor Telemetry" },

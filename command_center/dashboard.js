@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', () => {
+(window.whenStaffReady || (f => document.addEventListener('DOMContentLoaded', f)))(() => {
 
   // ========================================================
   // 1. Toast Notification System & Lightbox
@@ -1900,7 +1900,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     tbody.innerHTML = filtered.map(r => {
       const attCount = Array.isArray(r.attendees) ? r.attendees.length : 0;
-      const attNames = Array.isArray(r.attendees) ? r.attendees.map(a => a.name).filter(Boolean).join(', ') : '';
+      const attNames = Array.isArray(r.attendees) ? r.attendees.map(a => a.name || a.code).filter(Boolean).join(', ') : '';
       const coworkersList = Array.isArray(r.coworkers) ? r.coworkers.join(', ') : (r.coworkers || 'Team');
 
       let photoHtml = `<span style="color:var(--text-muted); font-size:0.78rem;">None</span>`;
@@ -1968,7 +1968,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const progs = (r.programs || []).join(' | ');
         const cows = (r.coworkers || []).join('; ');
         const attCount = (r.attendees || []).length;
-        const attNames = (r.attendees || []).map(a => a.name).join('; ');
+        const attNames = (r.attendees || []).map(a => a.name || a.code).join('; ');
         const row = [
           `"${r.date || ''}"`,
           r.hours || 2,
@@ -2816,7 +2816,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       db = firebase.firestore();
       if (firebase.auth) {
-        firebase.auth().signInAnonymously().then(() => {
+        Promise.resolve().then(() => {
           updateSyncStatus(true, 'Live Firestore Sync Active');
           initMasterFirestoreListeners();
         }).catch(() => {
@@ -3204,7 +3204,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? attList.map((a, i) => `
           <tr>
             <td style="font-weight:700; color:var(--text-muted); width:38px;">${i + 1}</td>
-            <td style="font-weight:700; color:var(--text-primary);">${a.name || 'Participant'}</td>
+            <td style="font-weight:700; color:var(--text-primary);">${a.name || a.code || 'Participant'}</td>
             <td>${a.location || rec.site || '—'}</td>
             <td>${a.email ? `<a href="mailto:${a.email}" style="color:var(--primary-light); text-decoration:none;">${a.email}</a>` : '—'}</td>
             <td>${a.phone || '—'}</td>
@@ -3530,7 +3530,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!rec) return;
       let csv = `Event Title,"${(rec.topic || '').replace(/"/g, '""')}"\nDate,"${rec.date}"\nSite,"${(rec.site || '').replace(/"/g, '""')}"\nHours,${rec.hours || 2}\nCovered By,"${(rec.coworkers || []).join('; ').replace(/"/g, '""')}"\n\n#,Participant Name,Organization / Location,Email,Phone\n`;
       (rec.attendees || []).forEach((a, i) => {
-        csv += `${i + 1},"${(a.name || '').replace(/"/g, '""')}","${(a.location || '').replace(/"/g, '""')}","${(a.email || '').replace(/"/g, '""')}","${(a.phone || '').replace(/"/g, '""')}"\n`;
+        csv += `${i + 1},"${(a.name || a.code || '').replace(/"/g, '""')}","${(a.location || '').replace(/"/g, '""')}","${(a.email || '').replace(/"/g, '""')}","${(a.phone || '').replace(/"/g, '""')}"\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.token.email is string;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staff/$(myEmail())).data;
+    }
+
+    function isStaff() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(myEmail()));
+    }
+
+    function isAdmin() {
+      return isStaff() && staffDoc().role == 'admin';
+    }
+
+    function optStr(d, k, max) {
+      return !(k in d) || (d[k] is string && d[k].size() <= max);
+    }
+
+    // ---------- staff allowlist ----------
+    function validStaff(id) {
+      let d = request.resource.data;
+      return id == id.lower()
+        && id.matches('^[^/@ ]+@[^/@ ]+$')
+        && d.keys().hasOnly(['role', 'name', 'addedBy', 'addedAt', 'note'])
+        && d.keys().hasAll(['role'])
+        && d.role is string
+        && d.role in ['admin', 'editor']
+        && optStr(d, 'name', 200)
+        && optStr(d, 'addedBy', 320)
+        && optStr(d, 'note', 1000)
+        && (!('addedAt' in d) || d.addedAt is timestamp || d.addedAt is string);
+    }
+
+    match /staff/{email} {
+      // own doc (for login gate) or any doc if staff
+      allow get: if (isSignedIn() && email == myEmail()) || isStaff();
+      allow list: if isStaff();
+      allow create, update: if isAdmin() && validStaff(email);
+      // admins cannot delete their own doc (avoid lockout)
+      allow delete: if isAdmin() && email != myEmail();
+    }
+
+    // ---------- PII registry ----------
+    match /participant_registry/{code} {
+      allow read: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.code is string
+        && request.resource.data.code == code
+        && request.resource.data.keys().size() <= 100;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- meta (counters) ----------
+    match /meta/{docId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.keys().size() <= 100;
+      allow delete: if isStaff();
+    }
+
+    // ---------- Dashboard collections ----------
+    function validAppDoc() {
+      let d = request.resource.data;
+      return d.keys().size() <= 200
+        && optStr(d, 'topic', 5000)
+        && optStr(d, 'story', 100000)
+        && (!('photos' in d) || (d.photos is list && d.photos.size() <= 50))
+        && (!('photoLink' in d) || d.photoLink is string || d.photoLink == null);
+    }
+
+    match /{col}/{docId} {
+      allow read: if isStaff() && col in [
+        'wkkf_reports', 'wkkf_meta', 'wkkf_surveys_market', 'wkkf_surveys_mall',
+        'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
+        'master_command_logs', 'master_command_tasks', 'master_command_events',
+        'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+      ];
+      allow create, update: if isStaff() && validAppDoc() && col in [
+        'wkkf_reports', 'wkkf_meta', 'wkkf_surveys_market', 'wkkf_surveys_mall',
+        'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
+        'master_command_logs', 'master_command_tasks', 'master_command_events',
+        'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+      ];
+      allow delete: if isStaff() && col in [
+        'wkkf_reports', 'wkkf_meta', 'wkkf_surveys_market', 'wkkf_surveys_mall',
+        'wkkf_surveys_csa', 'wkkf_surveys_farmer', 'wkkf_survey_responses',
+        'master_command_logs', 'master_command_tasks', 'master_command_events',
+        'master_command_assets', 'cool_schools_data', 'cool_schools_logs',
+        'bfrdp_data', 'bfrdp_intakes', 'residency_whiteboard_events'
+      ];
+    }
+
+    // Default deny: anything not matched above (including the explicit
+    // staff/participant_registry/meta matches' other operations) is denied.
+  }
+}
