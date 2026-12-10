@@ -18,10 +18,34 @@
     appId: "1:527209517018:web:15e9cb82173bd5e83e7ae3"
   };
 
+  // ===== MASTER SWITCH =====
+  // true  = staff must sign in (needs Email/Password enabled in Firebase + published rules)
+  // false = sign-in is OFF; pages open normally (TEMPORARY - data is not protected while off)
+  var GATE_ENABLED = false;
+
   var callbacks = [];
   var staffReady = false;
   var domReady = document.readyState !== 'loading';
   window.STAFF = null;
+
+  if (!GATE_ENABLED) {
+    window.STAFF = { email: 'sign-in-off', role: 'admin', name: 'Sign-in is off' };
+    staffReady = true;
+    window.whenStaffReady = function (fn) {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
+      else fn();
+    };
+    var showOffBar = function () {
+      if (document.getElementById('staffOffBar')) return;
+      var b = document.createElement('div');
+      b.id = 'staffOffBar';
+      b.textContent = 'Staff sign-in is temporarily OFF';
+      b.style.cssText = 'position:fixed;top:8px;right:10px;z-index:99990;background:#b45309;color:#fff;padding:4px 10px;border-radius:999px;font:600 11px Inter,-apple-system,sans-serif';
+      document.body.appendChild(b);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showOffBar); else showOffBar();
+    return;
+  }
 
   function flush() {
     if (!(staffReady && domReady)) return;
