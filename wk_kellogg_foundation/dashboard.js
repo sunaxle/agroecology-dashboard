@@ -513,6 +513,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
+  const ZIP_AREAS = {
+    '78542': 'Edinburg', '78541': 'Edinburg', '78539': 'Edinburg',
+    '78501': 'McAllen', '78504': 'McAllen',
+    '78596': 'Weslaco', '78599': 'Weslaco',
+    '78577': 'Pharr', '78589': 'San Juan', '78574': 'Mission', '78573': 'Mission',
+    '78538': 'Edcouch', '78537': 'Donna', '78516': 'Alamo', '78543': 'Elsa',
+    '78586': 'San Benito', '78583': 'Rio Hondo', '78595': 'Sullivan City'
+  };
+
   function getRecordAttendeeCount(record) {
     if (!record) return 0;
     const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
@@ -1648,14 +1657,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   // Participant ZIP Code Table (aggregate, anonymous)
   // ==========================================
-  const ZIP_AREAS = {
-    '78542': 'Edinburg', '78541': 'Edinburg', '78539': 'Edinburg',
-    '78501': 'McAllen', '78504': 'McAllen',
-    '78596': 'Weslaco', '78599': 'Weslaco',
-    '78577': 'Pharr', '78589': 'San Juan', '78574': 'Mission', '78573': 'Mission',
-    '78538': 'Edcouch', '78537': 'Donna', '78516': 'Alamo', '78543': 'Elsa',
-    '78586': 'San Benito', '78583': 'Rio Hondo', '78595': 'Sullivan City'
-  };
 
   function renderZipTable() {
     const tbody = document.querySelector('#zipTable tbody');
