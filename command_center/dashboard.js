@@ -3573,4 +3573,59 @@
     }
   }
 
+  // ========================================================
+  // 16. Live Center-Wide Grower CRM & 1-on-1 TA Rollup Sync
+  // ========================================================
+  (function initCenterWideCrmStrip() {
+    if (!document.getElementById('ccLongitudinalCrmPanel')) return;
+    let ccProfiles = getLocalJSON('farmer_profiles', []);
+    let ccTa = getLocalJSON('ta_log', []);
+    let ccOutcomes = getLocalJSON('farmer_outcomes', []);
+
+    function renderCcCrm() {
+      const elProf = document.getElementById('ccCrmProfilesCount');
+      const elStage = document.getElementById('ccCrmStageSub');
+      const elHrs = document.getElementById('ccCrmTaHours');
+      const elTaSub = document.getElementById('ccCrmTaSub');
+      const elAc = document.getElementById('ccCrmAcres');
+      const elAcSub = document.getElementById('ccCrmAcresSub');
+      const elSales = document.getElementById('ccCrmSales');
+      const elGrants = document.getElementById('ccCrmGrantsSub');
+      if (!elProf) return;
+
+      const farmers = ccProfiles.filter(p => /farmer|established/i.test(p.stage || '')).length;
+      const hrs = ccTa.reduce((n, t) => n + (Number(t.hours) || 0), 0);
+      const uniqTa = new Set(ccTa.map(t => (t.code || '').toUpperCase()).filter(Boolean)).size;
+      const acres = ccProfiles.reduce((n, p) => n + (Number(p.currentAcres != null ? p.currentAcres : p.acres) || 0), 0);
+      const acAdded = ccOutcomes.reduce((n, o) => n + (Number(o.acresAdded) || 0), 0);
+      const sales = ccOutcomes.reduce((n, o) => n + (Number(o.salesDollars) || 0), 0);
+      const grants = ccOutcomes.reduce((n, o) => n + (Number(o.fundingDollars) || 0), 0);
+
+      elProf.textContent = String(ccProfiles.length);
+      if (elStage) elStage.textContent = `${farmers} active beginning/est. farmers`;
+      if (elHrs) elHrs.textContent = `${Math.round(hrs * 100) / 100} hrs`;
+      if (elTaSub) elTaSub.textContent = `${ccTa.length} sessions · ${uniqTa} unique growers`;
+      if (elAc) elAc.textContent = `${Math.round(acres * 100) / 100} ac`;
+      if (elAcSub) elAcSub.textContent = acAdded > 0 ? `+${Math.round(acAdded * 100) / 100} ac added post-intake` : 'Stewardship footprint';
+      if (elSales) elSales.textContent = '$' + Math.round(sales).toLocaleString('en-US');
+      if (elGrants) elGrants.textContent = `$${Math.round(grants).toLocaleString('en-US')} grants/loans unlocked`;
+    }
+
+    renderCcCrm();
+    if (db) {
+      db.collection('farmer_profiles').onSnapshot(snap => {
+        const arr = []; snap.forEach(d => arr.push({ code: d.id, ...d.data() }));
+        ccProfiles = arr; setLocalJSON('farmer_profiles', arr); renderCcCrm();
+      }, () => {});
+      db.collection('ta_log').onSnapshot(snap => {
+        const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+        ccTa = arr; setLocalJSON('ta_log', arr); renderCcCrm();
+      }, () => {});
+      db.collection('farmer_outcomes').onSnapshot(snap => {
+        const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+        ccOutcomes = arr; setLocalJSON('farmer_outcomes', arr); renderCcCrm();
+      }, () => {});
+    }
+  })();
+
 });

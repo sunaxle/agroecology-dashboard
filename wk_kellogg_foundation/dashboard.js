@@ -106,28 +106,31 @@
   }
 
   // ==========================================
-  // Tab Navigation Logic
+  // Tab Navigation Logic (with URL Hash Deep-Linking)
   // ==========================================
   const navLinks = document.querySelectorAll('.nav-link');
   const viewSections = document.querySelectorAll('.view-section');
 
+  function switchTab(targetId, updateHash = true) {
+    if (!targetId) return;
+    const targetSection = document.getElementById(targetId);
+    if (!targetSection) return;
+    navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('data-target') === targetId));
+    viewSections.forEach(s => s.classList.toggle('active', s.id === targetId));
+    const activeLink = Array.from(navLinks).find(l => l.getAttribute('data-target') === targetId);
+    if (updateHash && activeLink && activeLink.getAttribute('href')) {
+      try { history.replaceState(null, '', activeLink.getAttribute('href')); } catch (e) {}
+    }
+    if (targetId === 'compiled-view') updateCompiledReport();
+    if (targetId === 'farmers-view' && typeof renderFarmerCrm === 'function') renderFarmerCrm();
+    if (targetId === 'ta-view' && typeof renderTaPortal === 'function') renderTaPortal();
+  }
+  window.switchKelloggTab = switchTab;
+
   navLinks.forEach(link => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
-      
-      navLinks.forEach(l => l.classList.remove('active'));
-      viewSections.forEach(s => s.classList.remove('active'));
-      
-      link.classList.add('active');
-      const targetId = link.getAttribute('data-target');
-      const targetSection = document.getElementById(targetId);
-      if (targetSection) {
-        targetSection.classList.add('active');
-      }
-
-      if (targetId === 'compiled-view') {
-        updateCompiledReport();
-      }
+      switchTab(link.getAttribute('data-target'), true);
     });
   });
 
@@ -555,6 +558,84 @@
       .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^thomas /, 'tom ');
   }
   let participantRegistry = [];
+  let farmerProfiles = getCachedData('farmer_profiles');
+  let taLogs = getCachedData('ta_log');
+  let farmerOutcomes = getCachedData('farmer_outcomes');
+
+  const STAGE_ORDER = [
+    'Curious / Home Gardener',
+    'Beginning Grower',
+    'Beginning Farmer / Rancher (0-10 yrs)',
+    'Established Operation'
+  ];
+  function stageIndex(st) {
+    const idx = STAGE_ORDER.indexOf(st);
+    if (idx >= 0) return idx;
+    const s = String(st || '').toLowerCase();
+    if (s.includes('established') || s.includes('scaling')) return 3;
+    if (s.includes('farmer') || s.includes('rancher')) return 2;
+    if (s.includes('beginning grower')) return 1;
+    return 0;
+  }
+  function shortStage(st) {
+    const idx = stageIndex(st);
+    return ['1 · Gardener', '2 · Beg. Grower', '3 · Beg. Farmer', '4 · Established'][idx] || '1 · Gardener';
+  }
+  function stageBadgeHtml(st, baselineSt) {
+    const idx = stageIndex(st);
+    const baseIdx = baselineSt ? stageIndex(baselineSt) : idx;
+    const palette = [
+      ['#F1F5F9', '#334155'],
+      ['#ECFDF5', '#065F46'],
+      ['#DCFCE7', '#166534'],
+      ['#DBEAFE', '#1E40AF']
+    ][idx];
+    const up = idx > baseIdx ? ` <span title="Advanced from ${escHtml(baselineSt)}" style="color:#15803D; font-weight:800;">↑+${idx - baseIdx}</span>` : '';
+    return `<span class="tag" style="background:${palette[0]}; color:${palette[1]}; font-weight:700;">${shortStage(st)}${up}</span>`;
+  }
+  function normParticipantCode(raw) {
+    const s = String(raw || '').trim().toUpperCase();
+    if (!s) return '';
+    if (/^\d+$/.test(s)) return 'P-' + s.padStart(4, '0');
+    if (/^P\d+$/.test(s)) return 'P-' + s.slice(1).padStart(4, '0');
+    return s.replace(/[^A-Z0-9_-]/g, '');
+  }
+  function computeKelloggTaSummary(farmerSurveysList, taList) {
+    const codes = new Set();
+    let extraTotals = 0;
+    let kelloggHours = 0;
+    let kelloggSessions = 0;
+    (taList || []).forEach(t => {
+      const f = String(t.funder || 'Kellogg');
+      if (f === 'Kellogg' || f === 'Joint' || !t.funder) {
+        if (t.code) codes.add(normParticipantCode(t.code));
+        kelloggHours += Number(t.hours) || 0;
+        kelloggSessions += 1;
+      }
+    });
+    (farmerSurveysList || []).forEach(s => {
+      if (s.summary) {
+        extraTotals += surveyQty(s);
+      } else {
+        const c = normParticipantCode(s.name || '');
+        if (c) codes.add(c);
+        else extraTotals += 1;
+        kelloggSessions += 1;
+      }
+    });
+    return {
+      uniqueFarmers: codes.size + extraTotals,
+      hours: Math.round(kelloggHours * 100) / 100,
+      sessions: kelloggSessions
+    };
+  }
+  function computeIncubatorFarmersCount() {
+    const inc = (farmerProfiles || []).filter(p =>
+      p.landAccess === 'Hub Incubator Plot' ||
+      (Array.isArray(p.programs) && p.programs.includes('Hub Incubator'))
+    );
+    return inc.length;
+  }
 
   async function nextParticipantNumber() {
     const ref = db.collection('meta').doc('participant_counter');
@@ -610,19 +691,29 @@
       .map(p => ({ ...p, events: counts[p.code] || 0 }))
       .filter(p => !q || p.code.toLowerCase().includes(q) || (isAdmin && (p.name || '').toLowerCase().includes(q)))
       .sort((a, b) => b.events - a.events || a.code.localeCompare(b.code));
+    const profileByCode = {};
+    (farmerProfiles || []).forEach(fp => { if (fp && fp.code) profileByCode[fp.code] = fp; });
     tbody.innerHTML = rows.length === 0
-      ? `<tr><td colspan="5" style="text-align:center; color: var(--text-secondary); padding:1rem;">No participants yet.</td></tr>`
+      ? `<tr><td colspan="6" style="text-align:center; color: var(--text-secondary); padding:1rem;">No participants yet.</td></tr>`
       : rows.map(p => {
           const pct = Math.min(100, Math.round((p.events / 5) * 100));
           const done = p.events >= 5;
+          const prof = profileByCode[p.code];
+          const crmCell = p.staff
+            ? '\u2014'
+            : (prof
+                ? `<button type="button" class="btn-secondary btn-sm btn-open-farmer-360" data-code="${escHtml(p.code)}">🗂️ 360° (${shortStage(prof.stage)})</button>`
+                : `<button type="button" class="btn-secondary btn-sm btn-start-farmer-profile crm-write-only" data-code="${escHtml(p.code)}">+ Profile</button> <button type="button" class="btn-secondary btn-sm btn-open-farmer-360" data-code="${escHtml(p.code)}">🗂️ 360°</button>`);
           return `<tr>
-            <td><strong>${p.code}</strong>${p.staff ? ' <span class="tag" style="font-size:0.68rem;">staff</span>' : ''}</td>
+            <td><a href="#" class="btn-open-farmer-360" data-code="${escHtml(p.code)}" style="color:var(--primary-color); font-weight:700; text-decoration:none;">${p.code}</a>${p.staff ? ' <span class="tag" style="font-size:0.68rem;">staff</span>' : ''}</td>
             <td>${isAdmin ? (p.name || '') : '<span style="color:#94A3B8;">admin only</span>'}</td>
             <td>${p.events}</td>
             <td style="min-width:150px;"><div style="background:#E2E8F0; border-radius:6px; height:10px;"><div style="background:${done ? '#16A34A' : 'var(--primary-color)'}; width:${pct}%; height:10px; border-radius:6px;"></div></div></td>
             <td>${p.staff ? '\u2014' : (done ? '\u2705 5+ sessions' : (5 - p.events) + ' to go')}</td>
+            <td style="white-space:nowrap;">${crmCell}</td>
           </tr>`;
         }).join('');
+    if (typeof refreshParticipantDatalist === 'function') refreshParticipantDatalist();
     const sum = document.getElementById('participantSummary');
     if (sum) {
       const tracked = people.length;
@@ -713,7 +804,7 @@
       ${row('Hosted by', siteBadge(entry.site || (r ? getSite(r) : ''), r ? !SITE_OPTIONS.includes(r.site) : false))}
       ${row('Category', escHtml(entry.category || (r && r.type) || ''))}
       ${row('Event', escHtml(entry.focus || (r && r.topic) || ''))}
-      ${row('Attendees', r ? `<strong>${att}</strong> total${r.registrants ? ` \u00b7 ${r.registrants} registered` : ''}${r.attendeeType ? ` \u00b7 type ${escHtml(r.attendeeType)}` : ''}${codes.length ? `<div style="margin-top:0.4rem; display:flex; flex-wrap:wrap; gap:3px;">${codes.map(a => `<span class="tag" style="font-size:0.7rem;${a.staff ? ' opacity:0.55;' : ''}">${escHtml(attLabel(a))}${a.staff ? ' (staff)' : ''}</span>`).join('')}</div>` : ''}` : escHtml(entry.participants || ''))}
+      ${row('Attendees', r ? `<strong>${att}</strong> total${r.registrants ? ` \u00b7 ${r.registrants} registered` : ''}${r.attendeeType ? ` \u00b7 type ${escHtml(r.attendeeType)}` : ''}${codes.length ? `<div style="margin-top:0.4rem; display:flex; flex-wrap:wrap; gap:3px;">${codes.map(a => a.code && !a.staff ? `<a href="#" class="tag btn-open-farmer-360" data-code="${escHtml(a.code)}" title="Open 360° Longitudinal Profile" style="font-size:0.7rem; text-decoration:none; color:var(--primary-color); font-weight:700;">${escHtml(attLabel(a))}</a>` : `<span class="tag" style="font-size:0.7rem;${a.staff ? ' opacity:0.55;' : ''}">${escHtml(attLabel(a))}${a.staff ? ' (staff)' : ''}</span>`).join('')}</div>` : ''}` : escHtml(entry.participants || ''))}
       ${row('Impact', escHtml((r && r.story) || entry.details || '') || '<span style="color:#94A3B8;">No story entered yet.</span>')}
       ${evalRows ? row('Evaluation results', `<table class="data-grid" style="font-size:0.8rem;"><tbody>${evalRows}</tbody></table>`) : ''}
       ${zc.length ? row('Where they live', zc.map(([z, n]) => `<span class="tag" style="font-size:0.72rem;">${z}${ZIP_AREAS[z] ? ' ' + ZIP_AREAS[z] : ''} \u00d7${n}</span>`).join(' ')) : ''}
@@ -792,8 +883,11 @@
     const verified = Object.values(counts).filter(n => n >= 5).length;
     const mallSites = new Set(ml.map(x => (x.location || '').trim().toLowerCase()).filter(Boolean)).size;
     const cities = new Set(cs.map(x => (x.city || '').trim().toLowerCase()).filter(Boolean)).size;
+    const taRange = (taLogs || []).filter(x => inRange(x.date, start, end));
+    const taRoll = computeKelloggTaSummary(fm, taRange);
+    const incCount = computeIncubatorFarmersCount();
     return {
-      ev, mk, ml, cs, fm, verified, cohort,
+      ev, mk, ml, cs, fm, taRange, taRoll, verified, cohort,
       goals: [
         { name: 'On-site trainings', target: 10, actual: workshops.length, mode: 'time', note: 'confirm with the Foundation which sessions count' },
         { name: 'Participants completing the program (self-reported 3+ events)', target: 20, actual: cohort, mode: 'time', unverified: true, note: `Contract needs 5 sessions or 10+ hours. ${verified} confirmed so far by sign-in sheets.` },
@@ -804,9 +898,9 @@
         { name: 'People reached by the MALL', target: 80, actual: sumQty(ml), mode: 'time' },
         { name: 'MALL schools / centers visited', target: 4, actual: mallSites, mode: 'time' },
         { name: 'CSA cities reached', target: 5, actual: cities, mode: 'time' },
-        { name: 'Farmers assisted 1-on-1', target: 10, actual: sumQty(fm), mode: 'time' },
+        { name: 'Farmers assisted 1-on-1', target: 10, actual: taRoll.uniqueFarmers, mode: 'time', note: taRoll.hours > 0 ? `${taRoll.hours} hrs logged across ${taRoll.sessions} sessions` : '' },
         { name: 'Families served at markets (unique)', target: 500, actual: null, mode: 'manual', note: 'not tracked yet' },
-        { name: 'Incubator farmers on plots', target: 5, actual: null, mode: 'manual', note: 'not tracked yet' },
+        { name: 'Incubator farmers on plots', target: 5, actual: farmerProfiles.length > 0 ? incCount : null, mode: farmerProfiles.length > 0 ? 'time' : 'manual', note: farmerProfiles.length > 0 ? 'tracked live in Farmer Profiles CRM' : 'add Hub Incubator profiles in Farmer Profiles CRM' },
         { name: 'Community centers assisted', target: 5, actual: null, mode: 'manual', note: 'not tracked yet' },
         { name: 'Regional nutrition-incentive training', target: 1, actual: null, mode: 'manual', note: 'planned Apr 2027' }
       ]
@@ -833,7 +927,7 @@
     const start = new Date((sIn.value || '2026-03-01') + 'T00:00:00');
     const end = new Date((eIn.value || new Date().toISOString().split('T')[0]) + 'T23:59:59');
     const f = grantFraction(end);
-    const { ev, mk, ml, cs, fm, goals } = computeGoals(start, end);
+    const { ev, mk, ml, cs, fm, taRoll, goals } = computeGoals(start, end);
     const attendees = ev.reduce((n, r) => n + getRecordAttendeeCount(r), 0);
     const rows = goals.map(g => ({ g, st: goalStatus(g, f) }));
     const towns = new Set();
@@ -854,7 +948,7 @@
           <div style="color:var(--text-secondary); font-size:0.9rem;">${fmt(start)} \u2013 ${fmt(end)} \u00b7 ${elapsedPct}% of the grant period elapsed (ends Aug 31, 2027)</div>
         </div>
         <h3>Summary</h3>
-        <p style="line-height:1.75;">During this period the project held <strong>${ev.length} events</strong> reaching <strong>${attendees.toLocaleString()} attendances</strong>${towns.size ? ` from <strong>${towns.size} communities</strong> across the Rio Grande Valley` : ''}. ${m.beginner ? `Surveys show <strong>${m.beginner}</strong> beginning farmers and <strong>${m.underserved || 0}</strong> participants from historically underserved groups, with <strong>${m.regenerative || 0}</strong> adopting regenerative practices. ` : ''}${snapD ? `Households redeemed <strong>${money(snapD)}</strong> in SNAP and Double Up Food Bucks at our markets. ` : ''}${ml.length ? `The mobile lab reached <strong>${ml.reduce((n, x) => n + surveyQty(x), 0)}</strong> people. ` : ''}${fm.length ? `<strong>${fm.reduce((n, x) => n + surveyQty(x), 0)}</strong> farmers received one-on-one assistance.` : ''}</p>
+        <p style="line-height:1.75;">During this period the project held <strong>${ev.length} events</strong> reaching <strong>${attendees.toLocaleString()} attendances</strong>${towns.size ? ` from <strong>${towns.size} communities</strong> across the Rio Grande Valley` : ''}. ${m.beginner ? `Surveys show <strong>${m.beginner}</strong> beginning farmers and <strong>${m.underserved || 0}</strong> participants from historically underserved groups, with <strong>${m.regenerative || 0}</strong> adopting regenerative practices. ` : ''}${snapD ? `Households redeemed <strong>${money(snapD)}</strong> in SNAP and Double Up Food Bucks at our markets. ` : ''}${ml.length ? `The mobile lab reached <strong>${ml.reduce((n, x) => n + surveyQty(x), 0)}</strong> people. ` : ''}${taRoll && taRoll.uniqueFarmers ? `<strong>${taRoll.uniqueFarmers}</strong> farmers received one-on-one technical assistance${taRoll.hours ? ` (${taRoll.hours} hours logged)` : ''}.` : ''}</p>
         <h3 style="margin-top:1.25rem;">Progress toward grant goals</h3>
         <div class="table-responsive"><table class="data-grid" style="font-size:0.85rem;">
           <thead><tr><th>Goal</th><th>Target</th><th>Actual</th><th>%</th><th>Expected by now</th><th>Projected at end</th><th>Status</th></tr></thead>
@@ -2023,25 +2117,33 @@
     if (elCsaBar) elCsaBar.style.width = Math.min(100, Math.round((csaCities.size / 5) * 100)) + '%';
     if (elCsaHouseholds) elCsaHouseholds.textContent = totalCsaHouseholds;
 
-    // 6. Farmer TA
-    const farmerCount = farmerSurveys.reduce((n, x) => n + surveyQty(x), 0);
+    // 6. Farmer TA (merges Target Surveys Farmer TA + 1-on-1 TA Hours Portal)
+    const taRoll = computeKelloggTaSummary(farmerSurveys, taLogs);
+    const farmerCount = taRoll.uniqueFarmers;
     const elFarmerCount = document.getElementById('kpi-farmer-count');
     const elFarmerBar = document.getElementById('kpi-farmer-bar');
     if (elFarmerCount) elFarmerCount.textContent = farmerCount;
     if (elFarmerBar) elFarmerBar.style.width = Math.min(100, Math.round((farmerCount / 10) * 100)) + '%';
+    const elFarmerSub = elFarmerCount?.closest('.kpi-card')?.querySelector('.kpi-subtext');
+    if (elFarmerSub) {
+      elFarmerSub.textContent = taRoll.hours > 0
+        ? `${taRoll.hours} TA hrs · ${taRoll.sessions} 1-on-1 sessions`
+        : '1-on-1 Wholesale Readiness';
+    }
 
     // 7. Monthly Aggregated Summary Breakdown Table
     const monthlySummaryBody = document.querySelector('#compiledMonthlyTable tbody');
     if (monthlySummaryBody) {
       monthlySummaryBody.innerHTML = '';
       const monthsMap = {};
+      const kelloggTaLogs = (taLogs || []).filter(t => !t.funder || t.funder === 'Kellogg' || t.funder === 'Joint');
 
-      const recordMonths = [...reports, ...marketSurveys, ...mallSurveys, ...csaSurveys, ...farmerSurveys];
+      const recordMonths = [...reports, ...marketSurveys, ...mallSurveys, ...csaSurveys, ...farmerSurveys, ...kelloggTaLogs];
       recordMonths.forEach(item => {
         const m = formatMonthName(item.date);
         const sortKey = item.date ? item.date.substring(0, 7) : '0000-00';
         if (m !== 'N/A' && !monthsMap[m]) {
-          monthsMap[m] = { month: m, sortKey, events: 0, attendees: 0, snap: 0, mall: 0, farmer: 0 };
+          monthsMap[m] = { month: m, sortKey, events: 0, attendees: 0, snap: 0, mall: 0, farmer: 0, taHours: 0 };
         }
       });
 
@@ -2064,6 +2166,13 @@
         const m = formatMonthName(s.date);
         if (monthsMap[m]) monthsMap[m].farmer += surveyQty(s);
       });
+      kelloggTaLogs.forEach(t => {
+        const m = formatMonthName(t.date);
+        if (monthsMap[m]) {
+          monthsMap[m].farmer += 1;
+          monthsMap[m].taHours += Number(t.hours) || 0;
+        }
+      });
 
       const monthList = Object.values(monthsMap).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
       if (monthList.length === 0) {
@@ -2071,13 +2180,14 @@
       } else {
         monthList.forEach(item => {
           const tr = document.createElement('tr');
+          const hrsTxt = item.taHours > 0 ? ` (${Math.round(item.taHours * 10) / 10} hrs)` : '';
           tr.innerHTML = `
             <td><strong>${item.month}</strong></td>
             <td><span class="tag tag-active">${item.events} Events</span></td>
             <td>👥 ${item.attendees} Attendees</td>
             <td>🥦 ${item.snap} Families</td>
             <td>🚌 ${item.mall} Individuals</td>
-            <td>👩‍🌾 ${item.farmer} Sessions</td>
+            <td>👩‍🌾 ${item.farmer} Sessions${hrsTxt}</td>
           `;
           monthlySummaryBody.appendChild(tr);
         });
@@ -2159,6 +2269,21 @@
           topic: s.name || '',
           participants: s.summary ? `${surveyQty(s)} farmers assisted` : `Op Size: ${s.size || 'N/A'}`,
           details: `Topics: ${s.topics || 'Wholesale'} | Barriers: ${s.barriers || 'None'}`,
+          photoLink: '',
+          photos: []
+        });
+      });
+
+      (taLogs || []).filter(t => !t.funder || t.funder === 'Kellogg' || t.funder === 'Joint').forEach(t => {
+        const topicsTxt = Array.isArray(t.topics) && t.topics.length ? t.topics.join(', ') : (t.topic || 'General TA');
+        allEntries.push({
+          date: t.date || 'N/A',
+          site: t.site || 'Sentli',
+          category: '1-on-1 TA Log',
+          focus: `${t.code || 'Grower'} · ${t.mode || 'Consultation'}`,
+          topic: topicsTxt,
+          participants: `${t.hours || 0} hrs${t.staff ? ' · ' + t.staff : ''}`,
+          details: `Topics: ${topicsTxt}${t.barriers ? ' | Barriers: ' + t.barriers : ''}${t.notes ? ' | Actions: ' + t.notes : ''}`,
           photoLink: '',
           photos: []
         });
@@ -2542,10 +2667,1150 @@
   document.getElementById('btnReportPrint')?.addEventListener('click', () => window.print());
   if (window.STAFF && window.STAFF.role === 'viewer') {
     document.documentElement.classList.add('role-viewer');
-    ['navParticipants', 'navStaffAccess'].forEach(id => { const n = document.getElementById(id); if (n) n.style.display = 'none'; });
+    ['navParticipants', 'navFarmers', 'navStaffAccess'].forEach(id => { const n = document.getElementById(id); if (n) n.style.display = 'none'; });
   }
   renderReport(); renderAttention(); renderSnapDashboard();
   setTimeout(publishPublicSummary, 6000);
+
+  // =========================================================
+  // PHASE 2 ENGINE: MULTI-YEAR FARMER PROFILES CRM,
+  // 1-ON-1 TA HOURS PORTAL, OUTCOMES & 360° GROWER DOSSIER
+  // =========================================================
+  function addMonthsIso(isoDate, monthsToAdd) {
+    if (!isoDate) return '';
+    const d = new Date(isoDate + 'T00:00:00');
+    if (isNaN(d.getTime())) return '';
+    d.setMonth(d.getMonth() + monthsToAdd);
+    return d.toISOString().split('T')[0];
+  }
+
+  function getCheckedValues(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return [];
+    return Array.from(el.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+  }
+  function setCheckedValues(containerId, values) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const set = new Set(Array.isArray(values) ? values : []);
+    el.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.checked = set.has(cb.value);
+    });
+  }
+
+  function refreshParticipantDatalist() {
+    const dl = document.getElementById('participantCodeList');
+    if (!dl) return;
+    const isAdmin = window.STAFF && window.STAFF.role === 'admin';
+    const map = new Map();
+    participantRegistry.forEach(p => {
+      if (p && p.code && !p.staff) {
+        map.set(p.code, isAdmin && p.name ? `${p.code} — ${p.name}` : p.code);
+      }
+    });
+    farmerProfiles.forEach(fp => {
+      if (fp && fp.code && !map.has(fp.code)) {
+        map.set(fp.code, `${fp.code} (${shortStage(fp.stage)})`);
+      }
+    });
+    const sortedCodes = Array.from(map.keys()).sort((a, b) => a.localeCompare(b));
+    dl.innerHTML = sortedCodes.map(c => `<option value="${escHtml(c)}">${escHtml(map.get(c))}</option>`).join('');
+  }
+
+  function buildGrowerRollupMap() {
+    const byCode = {};
+    const ensure = (rawCode) => {
+      const c = normParticipantCode(rawCode);
+      if (!c) return null;
+      if (!byCode[c]) {
+        byCode[c] = {
+          code: c,
+          profile: null,
+          registry: null,
+          workshops: [],
+          taSessions: [],
+          taHours: 0,
+          outcomes: [],
+          totalSales: 0,
+          totalGrants: 0,
+          acresAdded: 0
+        };
+      }
+      return byCode[c];
+    };
+    participantRegistry.forEach(p => {
+      if (p && p.code && !p.staff) {
+        const g = ensure(p.code);
+        if (g) g.registry = p;
+      }
+    });
+    farmerProfiles.forEach(fp => {
+      if (fp && fp.code) {
+        const g = ensure(fp.code);
+        if (g) g.profile = fp;
+      }
+    });
+    reports.forEach(r => {
+      const seen = new Set();
+      (r.attendees || []).forEach(a => {
+        if (a && a.code && !a.staff && !seen.has(a.code)) {
+          seen.add(a.code);
+          const g = ensure(a.code);
+          if (g) g.workshops.push(r);
+        }
+      });
+    });
+    taLogs.forEach(t => {
+      if (t && t.code) {
+        const g = ensure(t.code);
+        if (g) {
+          g.taSessions.push(t);
+          g.taHours += Number(t.hours) || 0;
+        }
+      }
+    });
+    farmerOutcomes.forEach(o => {
+      if (o && o.code) {
+        const g = ensure(o.code);
+        if (g) {
+          g.outcomes.push(o);
+          g.totalSales += Number(o.salesDollars) || 0;
+          g.totalGrants += Number(o.fundingDollars) || 0;
+          g.acresAdded += Number(o.acresAdded) || 0;
+        }
+      }
+    });
+    return byCode;
+  }
+
+  function getNextFollowupInfo(g) {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const candidates = [];
+    const fp = g.profile;
+    const has6Mo = g.outcomes.some(o => /6-month/i.test(o.checkpoint || ''));
+    const has12Mo = g.outcomes.some(o => /12-month/i.test(o.checkpoint || ''));
+    if (fp) {
+      if (fp.nextFollowupDate) candidates.push({ date: fp.nextFollowupDate, label: 'Outcome follow-up' });
+      if (fp.followup6MoDate && !has6Mo) candidates.push({ date: fp.followup6MoDate, label: '6-mo check-in' });
+      if (fp.followup12MoDate && !has12Mo) candidates.push({ date: fp.followup12MoDate, label: '12-mo check-in' });
+    }
+    g.taSessions.forEach(t => {
+      if (t.followupDate && t.followupDate >= addMonthsIso(todayStr, -3)) {
+        candidates.push({ date: t.followupDate, label: 'TA follow-up' });
+      }
+    });
+    g.outcomes.forEach(o => {
+      if (o.nextFollowupDate) candidates.push({ date: o.nextFollowupDate, label: 'Next outcome' });
+    });
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => a.date.localeCompare(b.date));
+    // Pick earliest upcoming or most recent overdue
+    const upcoming = candidates.find(c => c.date >= todayStr);
+    const overdue = candidates.filter(c => c.date < todayStr).pop();
+    const chosen = overdue || upcoming;
+    if (!chosen) return null;
+    const days = Math.round((new Date(chosen.date + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
+    return { ...chosen, days, overdue: days < 0, soon: days >= 0 && days <= 30 };
+  }
+
+  function renderFarmerCrm() {
+    const strip = document.getElementById('farmerPipelineStrip');
+    const tbody = document.querySelector('#farmerProfilesTable tbody');
+    const outBody = document.querySelector('#farmerOutcomesTable tbody');
+    if (!strip || !tbody) return;
+
+    const isAdmin = window.STAFF && window.STAFF.role === 'admin';
+    const rollup = buildGrowerRollupMap();
+    const profiledList = Object.values(rollup).filter(g => g.profile);
+
+    // Stage counts & cumulative impact
+    const stageCounts = [0, 0, 0, 0];
+    let stageGraduations = 0;
+    let totalAcres = 0;
+    profiledList.forEach(g => {
+      const fp = g.profile;
+      const idx = stageIndex(fp.stage);
+      stageCounts[idx] += 1;
+      if (fp.baselineStage && stageIndex(fp.stage) > stageIndex(fp.baselineStage)) {
+        stageGraduations += 1;
+      }
+      totalAcres += Number(fp.currentAcres != null ? fp.currentAcres : fp.acres) || 0;
+    });
+    const totalSalesAll = farmerOutcomes.reduce((n, o) => n + (Number(o.salesDollars) || 0), 0);
+    const totalGrantsAll = farmerOutcomes.reduce((n, o) => n + (Number(o.fundingDollars) || 0), 0);
+    const totalAcresAdded = farmerOutcomes.reduce((n, o) => n + (Number(o.acresAdded) || 0), 0);
+
+    strip.innerHTML = `
+      <div class="crm-stage-card" style="border-top:3px solid #94A3B8;">
+        <div class="stage-step">Stage 1 · Entry</div>
+        <div class="stage-name">🌱 Curious / Gardener</div>
+        <div class="stage-val">${stageCounts[0]}</div>
+        <div class="stage-sub">Home &amp; community plots</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #34D399;">
+        <div class="stage-step">Stage 2 · Building</div>
+        <div class="stage-name">🌿 Beginning Grower</div>
+        <div class="stage-val">${stageCounts[1]}</div>
+        <div class="stage-sub">Trialing beds &amp; first sales</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #16A34A;">
+        <div class="stage-step">Stage 3 · Enterprise</div>
+        <div class="stage-name">🚜 Beginning Farmer (0–10y)</div>
+        <div class="stage-val">${stageCounts[2]}</div>
+        <div class="stage-sub">Market / CSA / wholesale ready</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #2563EB;">
+        <div class="stage-step">Stage 4 · Commercial</div>
+        <div class="stage-name">🏛️ Established / Scaling</div>
+        <div class="stage-val">${stageCounts[3]}</div>
+        <div class="stage-sub">${stageGraduations} upward stage graduation${stageGraduations !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="crm-stage-card" style="background:#F0FDF4; border-color:#BBF7D0;">
+        <div class="stage-step" style="color:#166534;">Land &amp; Stewardship</div>
+        <div class="stage-name">🌾 Acres Managed</div>
+        <div class="stage-val" style="color:#14532D;">${Math.round(totalAcres * 100) / 100} ac</div>
+        <div class="stage-sub">+${Math.round(totalAcresAdded * 100) / 100} ac added post-intake</div>
+      </div>
+      <div class="crm-stage-card" style="background:#EFF6FF; border-color:#BFDBFE;">
+        <div class="stage-step" style="color:#1E40AF;">Longitudinal Outcomes</div>
+        <div class="stage-name">💵 Grower Sales &amp; Capital</div>
+        <div class="stage-val" style="color:#1E3A8A; font-size:1.3rem;">${money(totalSalesAll)}</div>
+        <div class="stage-sub">${money(totalGrantsAll)} grants/loans unlocked</div>
+      </div>
+    `;
+
+    // Follow-up radar
+    const radarEl = document.getElementById('farmerFollowupRadar');
+    if (radarEl) {
+      const dueItems = profiledList
+        .map(g => ({ g, fup: getNextFollowupInfo(g) }))
+        .filter(x => x.fup && (x.fup.overdue || x.fup.soon))
+        .sort((a, b) => a.fup.days - b.fup.days);
+      radarEl.innerHTML = dueItems.length === 0 ? '' : `
+        <div class="card" style="margin-bottom:1.25rem; border-left:4px solid #2563EB; padding:0.9rem 1.15rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <strong style="font-size:0.9rem;">📅 Longitudinal Follow-Up Radar (${dueItems.length} due or overdue)</strong>
+            <span class="text-secondary" style="font-size:0.76rem;">6-month, 12-month, and 1-on-1 TA check-ins</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-top:0.55rem;">
+            ${dueItems.slice(0, 12).map(({ g, fup }) => `
+              <button type="button" class="btn-secondary btn-sm btn-open-farmer-360" data-code="${escHtml(g.code)}" style="background:${fup.overdue ? '#FEF2F2' : '#EFF6FF'}; border-color:${fup.overdue ? '#FECACA' : '#BFDBFE'}; color:${fup.overdue ? '#991B1B' : '#1E40AF'};">
+                <strong>${escHtml(g.code)}</strong> · ${escHtml(fup.label)} (${escHtml(fup.date)}${fup.overdue ? ' · overdue' : ` · in ${fup.days}d`})
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Filters
+    const q = (document.getElementById('fpSearch')?.value || '').toLowerCase().trim();
+    const fStage = document.getElementById('fpFilterStage')?.value || '';
+    const fProg = document.getElementById('fpFilterProgram')?.value || '';
+    const fSite = document.getElementById('fpFilterSite')?.value || '';
+
+    const filtered = profiledList.filter(g => {
+      const fp = g.profile;
+      if (fStage && fp.stage !== fStage) return false;
+      if (fProg && !(Array.isArray(fp.programs) && fp.programs.includes(fProg))) return false;
+      if (fSite && fp.site !== fSite) return false;
+      if (q) {
+        const hay = [
+          g.code,
+          isAdmin && g.registry ? g.registry.name : '',
+          fp.crops || '',
+          (fp.markets || []).join(' '),
+          (fp.certifications || []).join(' '),
+          fp.goals || '',
+          fp.zip || ''
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => stageIndex(b.profile.stage) - stageIndex(a.profile.stage) || (b.taHours - a.taHours) || a.code.localeCompare(b.code));
+
+    const dirCount = document.getElementById('farmerDirectoryCount');
+    if (dirCount) dirCount.textContent = `${filtered.length} of ${profiledList.length} Profile${profiledList.length !== 1 ? 's' : ''}`;
+
+    tbody.innerHTML = filtered.length === 0
+      ? `<tr><td colspan="9" style="text-align:center; color:var(--text-secondary); padding:1.5rem;">${profiledList.length === 0 ? 'No farmer profiles created yet. Click <strong>+ Intake / Edit Profile (FORM-08)</strong> above — or promote any participant from the <strong>Participants</strong> tab.' : 'No profiles match the current filters.'}</td></tr>`
+      : filtered.map(g => {
+          const fp = g.profile;
+          const acresNow = Number(fp.currentAcres != null ? fp.currentAcres : fp.acres) || 0;
+          const baseAc = Number(fp.baselineAcres != null ? fp.baselineAcres : acresNow) || 0;
+          const acDelta = Math.round((acresNow - baseAc) * 100) / 100;
+          const progs = (fp.programs || []).map(p => `<span class="tag" style="font-size:0.68rem; background:#F1F5F9; color:#334155;">${escHtml(p)}</span>`).join(' ');
+          const certs = (fp.certifications || []).filter(c => c !== 'None').map(c => `<span class="tag" style="font-size:0.68rem; background:#ECFDF5; color:#065F46;">${escHtml(c)}</span>`).join(' ');
+          const fup = getNextFollowupInfo(g);
+          const fupHtml = fup
+            ? `<span class="tag" style="font-size:0.72rem; background:${fup.overdue ? '#FEE2E2' : (fup.soon ? '#FEF3C7' : '#F1F5F9')}; color:${fup.overdue ? '#991B1B' : (fup.soon ? '#92400E' : '#334155')};">${escHtml(fup.date)}<br><small>${escHtml(fup.label)}</small></span>`
+            : '<span style="color:#94A3B8;">—</span>';
+          const adminName = isAdmin && g.registry && g.registry.name ? `<div style="font-size:0.73rem; color:var(--text-secondary);">${escHtml(g.registry.name)}</div>` : '';
+          return `<tr>
+            <td><a href="#" class="btn-open-farmer-360" data-code="${escHtml(g.code)}" style="color:var(--primary-color); font-weight:700; text-decoration:none;">${escHtml(g.code)}</a>${adminName}</td>
+            <td>${stageBadgeHtml(fp.stage, fp.baselineStage)}${fp.yearStarted ? `<div style="font-size:0.72rem; color:var(--text-secondary); margin-top:2px;">Since ${escHtml(fp.yearStarted)}</div>` : ''}</td>
+            <td><div style="display:flex; flex-wrap:wrap; gap:3px; align-items:center;">${siteBadge(fp.site || 'Sentli', false)} ${progs}</div></td>
+            <td style="max-width:210px; white-space:normal;">
+              <strong>${acresNow} ac</strong> (${escHtml(fp.landAccess || 'N/A')})${acDelta > 0 ? ` <span style="color:#15803D; font-weight:700;">+${acDelta}</span>` : ''}
+              ${fp.crops ? `<div style="font-size:0.75rem; color:var(--text-secondary);">${escHtml(fp.crops)}</div>` : ''}
+              ${certs ? `<div style="margin-top:2px;">${certs}</div>` : ''}
+            </td>
+            <td><strong>${g.workshops.length}</strong> event${g.workshops.length !== 1 ? 's' : ''}</td>
+            <td><strong>${Math.round(g.taHours * 100) / 100} hrs</strong><div style="font-size:0.72rem; color:var(--text-secondary);">${g.taSessions.length} session${g.taSessions.length !== 1 ? 's' : ''}</div></td>
+            <td>
+              <strong>${money(g.totalSales)}</strong> sales
+              ${g.totalGrants > 0 ? `<div style="font-size:0.74rem; color:#1E40AF; font-weight:600;">+${money(g.totalGrants)} grants/loans</div>` : `<div style="font-size:0.72rem; color:var(--text-secondary);">${g.outcomes.length} check-in${g.outcomes.length !== 1 ? 's' : ''}</div>`}
+            </td>
+            <td>${fupHtml}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-secondary btn-sm btn-open-farmer-360" data-code="${escHtml(g.code)}">🗂️ 360°</button>
+              <button type="button" class="btn-secondary btn-sm btn-edit-farmer crm-write-only" data-code="${escHtml(g.code)}" title="Edit Profile">✏️</button>
+              <button type="button" class="btn-secondary btn-sm btn-quick-ta crm-write-only" data-code="${escHtml(g.code)}" title="Log 1-on-1 TA">+TA</button>
+              <button type="button" class="btn-secondary btn-sm btn-quick-outcome crm-write-only" data-code="${escHtml(g.code)}" title="Log 6/12-Mo Outcome">+📈</button>
+              <button type="button" class="btn-del-farmer crm-write-only" data-code="${escHtml(g.code)}" title="Delete Farmer Profile" style="padding:2px 7px; border-radius:6px; border:1px solid #FECACA; background:#FEF2F2; color:#B91C1C; cursor:pointer; font-weight:700;">✕</button>
+            </td>
+          </tr>`;
+        }).join('');
+
+    // Render Outcomes Table
+    if (outBody) {
+      const sortedOut = [...farmerOutcomes].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const outCount = document.getElementById('farmerOutcomesCount');
+      if (outCount) outCount.textContent = `${sortedOut.length} Check-In${sortedOut.length !== 1 ? 's' : ''}`;
+      outBody.innerHTML = sortedOut.length === 0
+        ? `<tr><td colspan="10" style="text-align:center; color:var(--text-secondary); padding:1.25rem;">No 6- or 12-month outcomes check-ins logged yet.</td></tr>`
+        : sortedOut.map(o => {
+            const certs = Array.isArray(o.certificationsObtained) && o.certificationsObtained.length ? o.certificationsObtained.join(', ') : '';
+            const mktCert = [o.newMarkets ? `Markets: ${o.newMarkets}` : '', certs ? `Certs: ${certs}` : ''].filter(Boolean).join(' · ') || '—';
+            const grantTxt = (Number(o.fundingDollars) > 0 || o.grantsLoansAccessed)
+              ? `${Number(o.fundingDollars) > 0 ? money(o.fundingDollars) : ''}${o.grantsLoansAccessed ? ' (' + o.grantsLoansAccessed + ')' : ''}`
+              : '—';
+            const chalTxt = [o.challenges ? `⚠️ ${o.challenges}` : '', o.helpNeeded ? `➡️ Needs: ${o.helpNeeded}` : ''].filter(Boolean).join(' | ') || '—';
+            return `<tr>
+              <td>${escHtml(o.date || '')}</td>
+              <td><a href="#" class="btn-open-farmer-360" data-code="${escHtml(o.code)}" style="color:var(--primary-color); font-weight:700; text-decoration:none;">${escHtml(o.code)}</a></td>
+              <td><span class="tag tag-primary" style="font-size:0.72rem;">${escHtml(o.checkpoint || 'Follow-Up')}</span></td>
+              <td>${escHtml(o.funder || 'Kellogg')}</td>
+              <td><strong>${money(o.salesDollars || 0)}</strong></td>
+              <td>${Number(o.acresAdded) > 0 ? '+' + Number(o.acresAdded) + ' ac' : '—'}</td>
+              <td style="max-width:200px; white-space:normal;">${escHtml(mktCert)}</td>
+              <td style="max-width:170px; white-space:normal;">${escHtml(grantTxt)}</td>
+              <td style="max-width:220px; white-space:normal;">${escHtml(chalTxt)}</td>
+              <td>${o.id ? `<button type="button" class="btn-del-outcome" data-id="${escHtml(o.id)}" title="Delete outcome entry" style="padding:2px 7px; border-radius:6px; border:1px solid #FECACA; background:#FEF2F2; color:#B91C1C; cursor:pointer; font-weight:700;">✕</button>` : ''}</td>
+            </tr>`;
+          }).join('');
+    }
+  }
+
+  // ---------- 1-on-1 TA Hours Portal Renderer ----------
+  function renderTaPortal() {
+    const strip = document.getElementById('taKpiStrip');
+    const topicEl = document.getElementById('taTopicBreakdown');
+    const tbody = document.querySelector('#taLogTable tbody');
+    if (!strip || !tbody) return;
+
+    const totalHours = taLogs.reduce((n, t) => n + (Number(t.hours) || 0), 0);
+    const uniqueAll = new Set(taLogs.map(t => normParticipantCode(t.code)).filter(Boolean));
+    const kelloggRoll = computeKelloggTaSummary(getCachedData(SURVEY_KEYS.farmer), taLogs);
+    const bfrdpCodes = new Set(taLogs.filter(t => t.funder === 'BFRDP' || t.funder === 'Joint').map(t => normParticipantCode(t.code)).filter(Boolean));
+
+    const hrsBySite = { Sentli: 0, UTRGV: 0, Joint: 0 };
+    const hrsByMode = {};
+    const topicStats = {};
+    const todayStr = new Date().toISOString().split('T')[0];
+    let dueFups = 0;
+
+    taLogs.forEach(t => {
+      const h = Number(t.hours) || 0;
+      const s = SITE_OPTIONS.includes(t.site) ? t.site : 'Sentli';
+      hrsBySite[s] = (hrsBySite[s] || 0) + h;
+      const m = t.mode || 'Farm visit';
+      hrsByMode[m] = (hrsByMode[m] || 0) + h;
+      const tList = Array.isArray(t.topics) && t.topics.length ? t.topics : (t.topic ? [t.topic] : ['General Advising']);
+      tList.forEach(tp => {
+        if (!tp) return;
+        if (!topicStats[tp]) topicStats[tp] = { hours: 0, sessions: 0 };
+        topicStats[tp].hours += h;
+        topicStats[tp].sessions += 1;
+      });
+      if (t.followupDate && t.followupDate <= addMonthsIso(todayStr, 1)) dueFups += 1;
+    });
+
+    strip.innerHTML = `
+      <div class="crm-stage-card" style="border-top:3px solid var(--primary-color);">
+        <div class="stage-step">Cumulative Advising</div>
+        <div class="stage-name">⏱️ Total 1-on-1 TA Hours</div>
+        <div class="stage-val">${Math.round(totalHours * 100) / 100} hrs</div>
+        <div class="stage-sub">${taLogs.length} logged session${taLogs.length !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #16A34A;">
+        <div class="stage-step">Kellogg Goal (10 Farmers)</div>
+        <div class="stage-name">👩‍🌾 Kellogg Farmers Assisted</div>
+        <div class="stage-val">${kelloggRoll.uniqueFarmers} <small style="font-size:0.85rem; color:var(--text-secondary);">/ 10</small></div>
+        <div class="stage-sub">${uniqueAll.size} unique center-wide · ${bfrdpCodes.size} BFRDP</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #D97706;">
+        <div class="stage-step">Partner Delivery</div>
+        <div class="stage-name">🤝 Hours by Partner</div>
+        <div class="stage-val" style="font-size:1.15rem;">Sentli ${Math.round(hrsBySite.Sentli * 10) / 10}h · UTRGV ${Math.round(hrsBySite.UTRGV * 10) / 10}h</div>
+        <div class="stage-sub">Joint: ${Math.round(hrsBySite.Joint * 10) / 10} hrs</div>
+      </div>
+      <div class="crm-stage-card" style="border-top:3px solid #2563EB;">
+        <div class="stage-step">Field vs. Remote</div>
+        <div class="stage-name">🚜 Delivery Modes</div>
+        <div class="stage-val" style="font-size:1.1rem;">${Object.entries(hrsByMode).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k}: ${Math.round(v * 10) / 10}h`).join(' · ') || '0 hrs'}</div>
+        <div class="stage-sub">${dueFups} follow-up${dueFups !== 1 ? 's' : ''} scheduled within 30d</div>
+      </div>
+    `;
+
+    if (topicEl) {
+      const entries = Object.entries(topicStats).sort((a, b) => b[1].hours - a[1].hours);
+      if (entries.length === 0) {
+        topicEl.innerHTML = `<p class="text-secondary" style="font-size:0.83rem; margin:0;">No 1-on-1 TA sessions logged yet. Submit a FORM-07 entry on the left to see hours broken down by technical topic.</p>`;
+      } else {
+        const maxH = Math.max(...entries.map(([, v]) => v.hours), 1);
+        topicEl.innerHTML = entries.map(([tp, v]) => `
+          <div style="margin-bottom:0.55rem;">
+            <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:2px;">
+              <strong>${escHtml(tp)}</strong>
+              <span class="text-secondary">${Math.round(v.hours * 100) / 100} hrs · ${v.sessions} session${v.sessions !== 1 ? 's' : ''}</span>
+            </div>
+            <div style="background:#E2E8F0; border-radius:6px; height:8px;">
+              <div style="background:var(--primary-color); width:${Math.max(4, Math.round((v.hours / maxH) * 100))}%; height:8px; border-radius:6px;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    const q = (document.getElementById('taSearch')?.value || '').toLowerCase().trim();
+    const fFunder = document.getElementById('taFilterFunder')?.value || '';
+    const fSite = document.getElementById('taFilterSite')?.value || '';
+
+    const filtered = [...taLogs].filter(t => {
+      if (fFunder && (t.funder || 'Kellogg') !== fFunder) return false;
+      if (fSite && (t.site || 'Sentli') !== fSite) return false;
+      if (q) {
+        const hay = [t.code, t.staff, t.mode, (t.topics || []).join(' '), t.topic, t.barriers, t.notes].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const cntEl = document.getElementById('taLedgerCount');
+    if (cntEl) cntEl.textContent = `${filtered.length} Session${filtered.length !== 1 ? 's' : ''}`;
+
+    tbody.innerHTML = filtered.length === 0
+      ? `<tr><td colspan="8" style="text-align:center; color:var(--text-secondary); padding:1.25rem;">No 1-on-1 TA sessions match.</td></tr>`
+      : filtered.map(t => {
+          const topicsArr = Array.isArray(t.topics) && t.topics.length ? t.topics : (t.topic ? [t.topic] : []);
+          const topicsHtml = topicsArr.map(x => `<span class="tag" style="font-size:0.68rem; margin:1px;">${escHtml(x)}</span>`).join(' ') || '—';
+          const barNotes = [t.barriers ? `<strong>Barriers:</strong> ${escHtml(t.barriers)}` : '', t.notes ? `<strong>Actions:</strong> ${escHtml(t.notes)}` : ''].filter(Boolean).join('<br>') || '<span style="color:#94A3B8;">—</span>';
+          const isOverdue = t.followupDate && t.followupDate < todayStr;
+          return `<tr>
+            <td>${escHtml(t.date || '')}</td>
+            <td><a href="#" class="btn-open-farmer-360" data-code="${escHtml(t.code)}" style="color:var(--primary-color); font-weight:700; text-decoration:none;">${escHtml(t.code)}</a>${t.staff ? `<div style="font-size:0.72rem; color:var(--text-secondary);">by ${escHtml(t.staff)}</div>` : ''}</td>
+            <td>${siteBadge(t.site || 'Sentli', false)} <span class="tag" style="font-size:0.68rem;">${escHtml(t.funder || 'Kellogg')}</span></td>
+            <td><strong>${Number(t.hours) || 0} hrs</strong><div style="font-size:0.72rem; color:var(--text-secondary);">${escHtml(t.mode || 'Farm visit')}</div></td>
+            <td style="max-width:200px; white-space:normal;">${topicsHtml}</td>
+            <td style="max-width:240px; white-space:normal; font-size:0.78rem;">${barNotes}</td>
+            <td>${t.followupDate ? `<span class="tag" style="font-size:0.7rem; background:${isOverdue ? '#FEE2E2' : '#F1F5F9'}; color:${isOverdue ? '#991B1B' : '#334155'};">${escHtml(t.followupDate)}</span>` : '—'}</td>
+            <td>${t.id ? `<button type="button" class="btn-del-ta" data-id="${escHtml(t.id)}" title="Delete TA session" style="padding:2px 7px; border-radius:6px; border:1px solid #FECACA; background:#FEF2F2; color:#B91C1C; cursor:pointer; font-weight:700;">✕</button>` : ''}</td>
+          </tr>`;
+        }).join('');
+  }
+
+  // ---------- 360° Longitudinal Farmer Dossier Modal ----------
+  function openFarmerDossier(rawCode) {
+    const code = normParticipantCode(rawCode);
+    if (!code) return;
+    const modal = document.getElementById('farmerProfileModal');
+    const body = document.getElementById('farmerProfileBody');
+    if (!modal || !body) return;
+
+    const isAdmin = window.STAFF && window.STAFF.role === 'admin';
+    const rollup = buildGrowerRollupMap();
+    const g = rollup[code] || { code, profile: null, registry: null, workshops: [], taSessions: [], taHours: 0, outcomes: [], totalSales: 0, totalGrants: 0, acresAdded: 0 };
+    const fp = g.profile;
+    const reg = g.registry;
+
+    const curStage = fp ? fp.stage : 'Curious / Home Gardener';
+    const curIdx = stageIndex(curStage);
+    const baseIdx = fp && fp.baselineStage ? stageIndex(fp.baselineStage) : curIdx;
+    const curYear = new Date().getFullYear();
+    const yrsFarming = fp && Number(fp.yearStarted) > 1900 ? Math.max(0, curYear - Number(fp.yearStarted)) : null;
+    const acresNow = fp ? (Number(fp.currentAcres != null ? fp.currentAcres : fp.acres) || 0) : g.acresAdded;
+
+    // Build unified chronological timeline
+    const timeline = [];
+    if (fp && fp.intakeDate) {
+      timeline.push({
+        date: fp.intakeDate,
+        badge: '📋 Profile Intake (FORM-08)',
+        bg: '#ECFDF5', color: '#065F46',
+        title: `Onboarded at stage: ${fp.baselineStage || fp.stage}`,
+        detail: [
+          fp.landAccess ? `Land: ${fp.landAccess} (${fp.baselineAcres != null ? fp.baselineAcres : acresNow} ac)` : '',
+          fp.crops ? `Growing: ${fp.crops}` : '',
+          fp.goals ? `12-Mo Goals: ${fp.goals}` : ''
+        ].filter(Boolean).join(' · ')
+      });
+    }
+    if (fp && Array.isArray(fp.stageHistory)) {
+      fp.stageHistory.forEach(sh => {
+        if (sh && sh.stage) {
+          timeline.push({
+            date: sh.date || fp.updatedDate || '',
+            badge: '🚀 Lifecycle Progression',
+            bg: '#DBEAFE', color: '#1E40AF',
+            title: `${sh.from ? sh.from + ' → ' : ''}${sh.stage}`,
+            detail: sh.note || ''
+          });
+        }
+      });
+    }
+    g.workshops.forEach(w => {
+      timeline.push({
+        date: w.date || '',
+        badge: `🌾 ${w.type || 'Workshop'}`,
+        bg: '#F0FDF4', color: '#166534',
+        title: w.topic || 'Program Event',
+        detail: `Hosted by ${getSite(w)}${w.story ? ' — ' + w.story.slice(0, 140) : ''}`
+      });
+    });
+    g.taSessions.forEach(t => {
+      const tps = Array.isArray(t.topics) && t.topics.length ? t.topics.join(', ') : (t.topic || 'Advising');
+      timeline.push({
+        date: t.date || '',
+        badge: `🛠️ 1-on-1 TA (${t.hours || 0} hrs · ${t.mode || 'Visit'})`,
+        bg: '#FEF3C7', color: '#92400E',
+        title: tps,
+        detail: [
+          t.staff ? `Advisor: ${t.staff} (${t.site || 'Sentli'} · ${t.funder || 'Kellogg'})` : '',
+          t.barriers ? `Barriers: ${t.barriers}` : '',
+          t.notes ? `Actions: ${t.notes}` : ''
+        ].filter(Boolean).join(' · ')
+      });
+    });
+    g.outcomes.forEach(o => {
+      timeline.push({
+        date: o.date || '',
+        badge: `📈 ${o.checkpoint || 'Outcome'} (FORM-09)`,
+        bg: '#EFF6FF', color: '#1E40AF',
+        title: `Sales: ${money(o.salesDollars || 0)}${Number(o.acresAdded) > 0 ? ` · +${o.acresAdded} ac` : ''}${Number(o.fundingDollars) > 0 ? ` · Grants/Loans: ${money(o.fundingDollars)}` : ''}`,
+        detail: [
+          o.newMarkets ? `New markets: ${o.newMarkets}` : '',
+          Array.isArray(o.certificationsObtained) && o.certificationsObtained.length ? `Certs earned: ${o.certificationsObtained.join(', ')}` : '',
+          o.grantsLoansAccessed ? `Capital source: ${o.grantsLoansAccessed}` : '',
+          o.challenges ? `Challenges: ${o.challenges}` : '',
+          o.helpNeeded ? `Next help: ${o.helpNeeded}` : ''
+        ].filter(Boolean).join(' · ')
+      });
+    });
+    timeline.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const stepperHtml = STAGE_ORDER.map((st, i) => {
+      const cls = i === curIdx ? 'journey-step current' : (i < curIdx ? 'journey-step reached' : 'journey-step');
+      const baseTag = (fp && i === baseIdx && baseIdx !== curIdx) ? `<div style="font-size:0.68rem; color:#475569; margin-top:2px;">Baseline start</div>` : '';
+      const nowTag = i === curIdx ? `<div style="font-size:0.68rem; color:#15803D; margin-top:2px;">${fp ? 'Current stage' : 'Default (no intake yet)'}</div>` : '';
+      return `<div class="${cls}"><div>${shortStage(st)}</div>${baseTag}${nowTag}</div>`;
+    }).join('');
+
+    const mini = (lbl, val, sub) => `<div style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:10px; padding:0.65rem 0.8rem;"><div style="font-size:0.72rem; color:var(--text-secondary); font-weight:600;">${lbl}</div><div style="font-size:1.18rem; font-weight:800; color:var(--text-primary); margin:0.15rem 0;">${val}</div><div style="font-size:0.72rem; color:var(--text-secondary);">${sub}</div></div>`;
+
+    body.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; border-bottom:1px solid var(--border-color); padding-bottom:0.9rem;">
+        <div>
+          <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.06em; color:var(--primary-color);">360° LONGITUDINAL GROWER DOSSIER</div>
+          <h2 style="margin:0.2rem 0 0.35rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span>${escHtml(code)}</span>
+            ${fp ? siteBadge(fp.site || 'Sentli', false) : ''}
+            ${(fp && fp.programs ? fp.programs : []).map(p => `<span class="tag" style="font-size:0.72rem;">${escHtml(p)}</span>`).join('')}
+            ${yrsFarming !== null ? `<span class="tag" style="font-size:0.72rem; background:#ECFDF5; color:#065F46;">${yrsFarming} yr${yrsFarming !== 1 ? 's' : ''} growing${yrsFarming <= 10 ? ' · USDA Beg. Farmer' : ''}</span>` : ''}
+          </h2>
+          <div style="font-size:0.82rem; color:var(--text-secondary);">
+            ${isAdmin && reg ? `<strong>Admin Registry View:</strong> ${escHtml(reg.name || 'Unnamed')}${reg.phone ? ' · ' + escHtml(reg.phone) : ''}${reg.email ? ' · ' + escHtml(reg.email) : ''}` : 'Identity protected in private Staff Registry (pseudonymous code view)'}
+            ${fp && fp.zip ? ` · ZIP <strong>${escHtml(fp.zip)}</strong>${ZIP_AREAS[fp.zip] ? ' (' + ZIP_AREAS[fp.zip] + ')' : ''}` : ''}
+          </div>
+        </div>
+        <div class="no-print" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary btn-sm btn-edit-farmer crm-write-only" data-code="${escHtml(code)}">${fp ? '✏️ Edit Profile' : '+ Create FORM-08 Profile'}</button>
+          <button type="button" class="btn-secondary btn-sm btn-quick-ta crm-write-only" data-code="${escHtml(code)}">🛠️ + Log TA</button>
+          <button type="button" class="btn-secondary btn-sm btn-quick-outcome crm-write-only" data-code="${escHtml(code)}">📈 + Outcome</button>
+          <button type="button" class="btn-secondary btn-sm" id="btnPrintFarmerDossier">🖨️ Print</button>
+          <button type="button" class="btn-secondary btn-sm" id="btnCloseFarmerDossier">Close ✕</button>
+        </div>
+      </div>
+
+      <div class="journey-stepper">${stepperHtml}</div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:0.65rem; margin-bottom:1rem;">
+        ${mini('Workshops Attended', g.workshops.length, g.workshops.length >= 5 ? '✅ 5+ certificate met' : `${Math.max(0, 5 - g.workshops.length)} to 5-session goal`)}
+        ${mini('1-on-1 TA Logged', `${Math.round(g.taHours * 100) / 100} hrs`, `${g.taSessions.length} advising session${g.taSessions.length !== 1 ? 's' : ''}`)}
+        ${mini('Land & Acreage', `${Math.round(acresNow * 100) / 100} ac`, fp ? escHtml(fp.landAccess || 'Not set') : 'No intake yet')}
+        ${mini('Reported Sales', money(g.totalSales), `${g.outcomes.length} outcome check-in${g.outcomes.length !== 1 ? 's' : ''}`)}
+        ${mini('Grants & Loans', money(g.totalGrants), g.totalGrants > 0 ? 'External capital unlocked' : 'None logged yet')}
+        ${mini('Certifications', fp && (fp.certifications || []).filter(c => c !== 'None').length ? escHtml(fp.certifications.filter(c => c !== 'None').join(', ')) : 'None yet', fp && (fp.markets || []).length ? escHtml(fp.markets.slice(0, 2).join(', ')) : 'Markets not set')}
+      </div>
+
+      ${fp && (fp.crops || fp.goals || (fp.markets && fp.markets.length)) ? `
+        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.84rem; line-height:1.6;">
+          ${fp.crops ? `<div><strong>Crops / Livestock:</strong> ${escHtml(fp.crops)}</div>` : ''}
+          ${fp.markets && fp.markets.length ? `<div><strong>Active Sales Channels:</strong> ${escHtml(fp.markets.join(', '))}</div>` : ''}
+          ${fp.goals ? `<div><strong>12-Month Grower Goals:</strong> ${escHtml(fp.goals)}</div>` : ''}
+        </div>
+      ` : ''}
+
+      <h3 style="font-size:0.95rem; margin:0 0 0.65rem;">📅 Unified Multi-Year Activity &amp; Impact Timeline (${timeline.length})</h3>
+      ${timeline.length === 0
+        ? `<p class="text-secondary" style="font-size:0.85rem;">No workshops, TA sessions, or intake records logged for ${escHtml(code)} yet.</p>`
+        : `<div class="dossier-timeline">${timeline.map(ev => `
+            <div class="dossier-event">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.2rem;">
+                <span class="tag" style="background:${ev.bg}; color:${ev.color}; font-weight:700; font-size:0.72rem;">${escHtml(ev.badge)}</span>
+                <span style="font-size:0.76rem; color:var(--text-secondary); font-weight:600;">${escHtml(ev.date || 'Undated')}</span>
+              </div>
+              <div style="font-weight:700; color:var(--text-primary);">${escHtml(ev.title)}</div>
+              ${ev.detail ? `<div style="font-size:0.79rem; color:var(--text-secondary); margin-top:0.15rem;">${escHtml(ev.detail)}</div>` : ''}
+            </div>
+          `).join('')}</div>`
+      }
+    `;
+
+    modal.classList.add('active');
+    document.getElementById('btnCloseFarmerDossier').onclick = () => modal.classList.remove('active');
+    document.getElementById('btnPrintFarmerDossier').onclick = () => {
+      document.body.classList.add('printing-modal');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-modal'), 500);
+    };
+  }
+
+  function populateFarmerFormForCode(rawCode) {
+    const code = normParticipantCode(rawCode);
+    const codeInput = document.getElementById('fp-code');
+    if (codeInput) codeInput.value = code;
+    const existing = farmerProfiles.find(p => p.code === code);
+    const today = new Date().toISOString().split('T')[0];
+    if (existing) {
+      document.getElementById('fp-date').value = existing.updatedDate || existing.intakeDate || today;
+      document.getElementById('fp-year-started').value = existing.yearStarted || '';
+      document.getElementById('fp-site').value = existing.site || 'Sentli';
+      document.getElementById('fp-stage').value = STAGE_ORDER.includes(existing.stage) ? existing.stage : STAGE_ORDER[0];
+      document.getElementById('fp-land').value = existing.landAccess || 'Own';
+      document.getElementById('fp-acres').value = existing.currentAcres != null ? existing.currentAcres : (existing.acres || '');
+      document.getElementById('fp-zip').value = existing.zip || '';
+      document.getElementById('fp-crops').value = existing.crops || '';
+      document.getElementById('fp-goals').value = existing.goals || '';
+      document.getElementById('fp-fup6').value = existing.followup6MoDate || addMonthsIso(existing.intakeDate || today, 6);
+      document.getElementById('fp-fup12').value = existing.followup12MoDate || addMonthsIso(existing.intakeDate || today, 12);
+      setCheckedValues('fp-programs-group', existing.programs || ['Kellogg']);
+      setCheckedValues('fp-certs-group', existing.certifications || []);
+      setCheckedValues('fp-markets-group', existing.markets || []);
+    } else {
+      document.getElementById('fp-date').value = today;
+      document.getElementById('fp-fup6').value = addMonthsIso(today, 6);
+      document.getElementById('fp-fup12').value = addMonthsIso(today, 12);
+      setCheckedValues('fp-programs-group', ['Kellogg']);
+      setCheckedValues('fp-certs-group', []);
+      setCheckedValues('fp-markets-group', []);
+    }
+  }
+
+  // ---------- Phase 2 UI Bindings & Form Submissions ----------
+  const todayIsoStr = () => new Date().toISOString().split('T')[0];
+  ['fp-date', 'fo-date', 'ta-date'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = todayIsoStr();
+  });
+  if (document.getElementById('fp-fup6') && !document.getElementById('fp-fup6').value) {
+    document.getElementById('fp-fup6').value = addMonthsIso(todayIsoStr(), 6);
+    document.getElementById('fp-fup12').value = addMonthsIso(todayIsoStr(), 12);
+  }
+  document.getElementById('fp-date')?.addEventListener('change', (e) => {
+    const d = e.target.value;
+    if (!d) return;
+    const f6 = document.getElementById('fp-fup6'), f12 = document.getElementById('fp-fup12');
+    if (f6 && !f6.value) f6.value = addMonthsIso(d, 6);
+    if (f12 && !f12.value) f12.value = addMonthsIso(d, 12);
+  });
+  document.getElementById('fp-code')?.addEventListener('change', (e) => {
+    const c = normParticipantCode(e.target.value);
+    e.target.value = c;
+    if (farmerProfiles.some(p => p.code === c)) populateFarmerFormForCode(c);
+  });
+
+  document.getElementById('btnOpenFarmerIntake')?.addEventListener('click', () => {
+    document.getElementById('farmerOutcomeDrawer')?.classList.remove('active');
+    document.getElementById('farmerIntakeDrawer')?.classList.toggle('active');
+  });
+  document.getElementById('btnCloseFarmerIntake')?.addEventListener('click', () => {
+    document.getElementById('farmerIntakeDrawer')?.classList.remove('active');
+  });
+  document.getElementById('btnOpenOutcomeDrawer')?.addEventListener('click', () => {
+    document.getElementById('farmerIntakeDrawer')?.classList.remove('active');
+    document.getElementById('farmerOutcomeDrawer')?.classList.toggle('active');
+  });
+  document.getElementById('btnCloseOutcomeDrawer')?.addEventListener('click', () => {
+    document.getElementById('farmerOutcomeDrawer')?.classList.remove('active');
+  });
+  document.getElementById('btnResetFarmerForm')?.addEventListener('click', () => {
+    document.getElementById('farmerIntakeForm')?.reset();
+    document.getElementById('fp-date').value = todayIsoStr();
+    document.getElementById('fp-fup6').value = addMonthsIso(todayIsoStr(), 6);
+    document.getElementById('fp-fup12').value = addMonthsIso(todayIsoStr(), 12);
+    setCheckedValues('fp-programs-group', ['Kellogg']);
+  });
+
+  // Mint code in private participant_registry from detachable FORM-08 slip
+  document.getElementById('btnMintFarmerCode')?.addEventListener('click', async () => {
+    const name = (document.getElementById('mint-name')?.value || '').trim();
+    const phone = (document.getElementById('mint-phone')?.value || '').trim();
+    const email = (document.getElementById('mint-email')?.value || '').trim();
+    if (!name) { showToast('Enter the grower full name first to mint or look up their P-code.', 'warning'); return; }
+    try {
+      const res = await resolveParticipant({ name, phone, email });
+      if (res && res.code) {
+        populateFarmerFormForCode(res.code);
+        document.getElementById('mint-name').value = '';
+        document.getElementById('mint-phone').value = '';
+        document.getElementById('mint-email').value = '';
+        const det = document.getElementById('newRegistryMintBox');
+        if (det) det.open = false;
+        showToast(`Assigned code ${res.code} in private Staff Registry!`, 'success');
+      }
+    } catch (err) {
+      console.error('Mint code error:', err);
+      showToast('Could not mint code in cloud registry (' + (err.message || 'offline') + ').', 'error');
+    }
+  });
+
+  // Save FORM-08 Farmer Profile
+  document.getElementById('farmerIntakeForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = normParticipantCode(document.getElementById('fp-code')?.value);
+    if (!code) { showToast('Enter a valid Participant Code (e.g., P-0001).', 'warning'); return; }
+    const existing = farmerProfiles.find(p => p.code === code) || null;
+    const dateVal = document.getElementById('fp-date')?.value || todayIsoStr();
+    const stageVal = document.getElementById('fp-stage')?.value || STAGE_ORDER[0];
+    const acresVal = parseFloat(document.getElementById('fp-acres')?.value);
+    const cleanAcres = isNaN(acresVal) ? 0 : acresVal;
+    const programs = getCheckedValues('fp-programs-group');
+    const certifications = getCheckedValues('fp-certs-group');
+    const markets = getCheckedValues('fp-markets-group');
+
+    const stageHistory = existing && Array.isArray(existing.stageHistory) ? [...existing.stageHistory] : [];
+    if (existing && existing.stage && existing.stage !== stageVal) {
+      stageHistory.push({ date: dateVal, from: existing.stage, stage: stageVal, note: 'Profile stage updated' });
+    }
+
+    const payload = {
+      code,
+      intakeDate: existing && existing.intakeDate ? existing.intakeDate : dateVal,
+      updatedDate: dateVal,
+      yearStarted: document.getElementById('fp-year-started')?.value ? Number(document.getElementById('fp-year-started').value) : null,
+      site: document.getElementById('fp-site')?.value || 'Sentli',
+      stage: stageVal,
+      baselineStage: existing && existing.baselineStage ? existing.baselineStage : stageVal,
+      stageHistory,
+      landAccess: document.getElementById('fp-land')?.value || 'Own',
+      baselineAcres: existing && existing.baselineAcres != null ? existing.baselineAcres : cleanAcres,
+      currentAcres: cleanAcres,
+      zip: (document.getElementById('fp-zip')?.value || '').trim(),
+      programs: programs.length ? programs : ['Kellogg'],
+      crops: (document.getElementById('fp-crops')?.value || '').trim(),
+      certifications,
+      markets,
+      goals: (document.getElementById('fp-goals')?.value || '').trim(),
+      followup6MoDate: document.getElementById('fp-fup6')?.value || addMonthsIso(dateVal, 6),
+      followup12MoDate: document.getElementById('fp-fup12')?.value || addMonthsIso(dateVal, 12)
+    };
+
+    try {
+      if (db) {
+        await db.collection('farmer_profiles').doc(code).set({
+          ...payload,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      const idx = farmerProfiles.findIndex(p => p.code === code);
+      if (idx >= 0) farmerProfiles[idx] = payload;
+      else farmerProfiles.push(payload);
+      setCachedData('farmer_profiles', farmerProfiles);
+      renderFarmerCrm();
+      renderParticipants();
+      updateCompiledReport();
+      document.getElementById('farmerIntakeDrawer')?.classList.remove('active');
+      showToast(`Saved longitudinal profile for ${code}!`, 'success');
+    } catch (err) {
+      console.error('Save farmer profile error:', err);
+      const idx = farmerProfiles.findIndex(p => p.code === code);
+      if (idx >= 0) farmerProfiles[idx] = payload;
+      else farmerProfiles.push(payload);
+      setCachedData('farmer_profiles', farmerProfiles);
+      renderFarmerCrm();
+      showToast(`Saved ${code} locally (${err.code || 'offline'}).`, 'warning');
+    }
+  });
+
+  // Save FORM-09 Post-Season Outcome & Auto-Rollup into Farmer Profile
+  document.getElementById('farmerOutcomeForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = normParticipantCode(document.getElementById('fo-code')?.value);
+    if (!code) { showToast('Enter a valid Participant Code.', 'warning'); return; }
+    const dateVal = document.getElementById('fo-date')?.value || todayIsoStr();
+    const salesDollars = parseFloat(document.getElementById('fo-sales')?.value) || 0;
+    const acresAdded = parseFloat(document.getElementById('fo-acres-added')?.value) || 0;
+    const fundingDollars = parseFloat(document.getElementById('fo-grants-amount')?.value) || 0;
+    const newStage = document.getElementById('fo-new-stage')?.value || '';
+    const certsObtained = getCheckedValues('fo-certs-group');
+    const newMarkets = (document.getElementById('fo-new-markets')?.value || '').trim();
+    const nextFollowupDate = document.getElementById('fo-next-fup')?.value || '';
+
+    const outcomePayload = {
+      code,
+      date: dateVal,
+      checkpoint: document.getElementById('fo-checkpoint')?.value || '6-Month',
+      funder: document.getElementById('fo-funder')?.value || 'Kellogg',
+      periodCovered: (document.getElementById('fo-period')?.value || '').trim(),
+      contactMethod: document.getElementById('fo-contact')?.value || 'In person',
+      completedBy: (document.getElementById('fo-staff')?.value || '').trim(),
+      salesDollars,
+      acresAdded,
+      fundingDollars,
+      grantsLoansAccessed: (document.getElementById('fo-grants-desc')?.value || '').trim(),
+      newMarkets,
+      certificationsObtained: certsObtained,
+      newStage,
+      challenges: (document.getElementById('fo-challenges')?.value || '').trim(),
+      helpNeeded: (document.getElementById('fo-help')?.value || '').trim(),
+      nextFollowupDate
+    };
+
+    try {
+      let savedOutId = 'local-out-' + Date.now();
+      if (db) {
+        const docRef = await db.collection('farmer_outcomes').add({
+          ...outcomePayload,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        savedOutId = docRef.id;
+      }
+      if (!farmerOutcomes.some(o => o.id === savedOutId)) {
+        farmerOutcomes.unshift({ id: savedOutId, ...outcomePayload });
+        setCachedData('farmer_outcomes', farmerOutcomes);
+      }
+
+      // Roll changes into farmer_profiles/{code}
+      const existing = farmerProfiles.find(p => p.code === code);
+      const baseAcres = existing ? (Number(existing.currentAcres != null ? existing.currentAcres : existing.acres) || 0) : 0;
+      const mergedCerts = Array.from(new Set([...(existing?.certifications || []).filter(c => c !== 'None'), ...certsObtained]));
+      const marketTokens = newMarkets ? newMarkets.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const mergedMarkets = Array.from(new Set([
+        ...(existing?.markets || []).filter(m => !(salesDollars > 0 || marketTokens.length ? m === 'Not selling yet' : false)),
+        ...marketTokens
+      ]));
+      const stageHistory = existing && Array.isArray(existing.stageHistory) ? [...existing.stageHistory] : [];
+      const finalStage = newStage || (existing ? existing.stage : 'Beginning Grower');
+      if (existing && newStage && existing.stage !== newStage) {
+        stageHistory.push({ date: dateVal, from: existing.stage, stage: newStage, note: `${outcomePayload.checkpoint} outcome progression` });
+      }
+      const profilePatch = {
+        code,
+        intakeDate: existing?.intakeDate || dateVal,
+        updatedDate: dateVal,
+        site: existing?.site || 'Sentli',
+        stage: finalStage,
+        baselineStage: existing?.baselineStage || finalStage,
+        stageHistory,
+        baselineAcres: existing?.baselineAcres != null ? existing.baselineAcres : baseAcres,
+        currentAcres: Math.round((baseAcres + acresAdded) * 100) / 100,
+        programs: existing?.programs || [outcomePayload.funder === 'BFRDP' ? 'BFRDP' : 'Kellogg'],
+        certifications: mergedCerts,
+        markets: mergedMarkets,
+        ...(nextFollowupDate ? { nextFollowupDate } : {})
+      };
+      if (db) {
+        await db.collection('farmer_profiles').doc(code).set({
+          ...profilePatch,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      const idx = farmerProfiles.findIndex(p => p.code === code);
+      if (idx >= 0) farmerProfiles[idx] = { ...farmerProfiles[idx], ...profilePatch };
+      else farmerProfiles.push(profilePatch);
+      setCachedData('farmer_profiles', farmerProfiles);
+      renderFarmerCrm();
+      updateCompiledReport();
+
+      e.target.reset();
+      document.getElementById('fo-date').value = todayIsoStr();
+      document.getElementById('farmerOutcomeDrawer')?.classList.remove('active');
+      showToast(`Outcome logged & rolled into ${code}'s profile!`, 'success');
+    } catch (err) {
+      console.error('Save outcome error:', err);
+      showToast('Could not save outcome (' + (err.code || 'error') + ').', 'error');
+    }
+  });
+
+  // Auto-calculate TA hours from start/end times
+  function recalcTaHours() {
+    const st = document.getElementById('ta-start')?.value;
+    const en = document.getElementById('ta-end')?.value;
+    if (!st || !en) return;
+    const [sh, sm] = st.split(':').map(Number);
+    const [eh, em] = en.split(':').map(Number);
+    const diffMins = (eh * 60 + em) - (sh * 60 + sm);
+    if (diffMins > 0) {
+      const hrs = Math.max(0.25, Math.round((diffMins / 60) * 4) / 4);
+      const hIn = document.getElementById('ta-hours');
+      if (hIn) hIn.value = hrs;
+    }
+  }
+  document.getElementById('ta-start')?.addEventListener('change', recalcTaHours);
+  document.getElementById('ta-end')?.addEventListener('change', recalcTaHours);
+  document.getElementById('btnTaToday')?.addEventListener('click', () => {
+    const el = document.getElementById('ta-date');
+    if (el) el.value = todayIsoStr();
+  });
+
+  // Save FORM-07 1-on-1 TA Session
+  document.getElementById('taLogForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = normParticipantCode(document.getElementById('ta-code')?.value);
+    if (!code) { showToast('Enter a Participant Code (e.g., P-0001).', 'warning'); return; }
+    const hours = parseFloat(document.getElementById('ta-hours')?.value);
+    if (isNaN(hours) || hours <= 0) { showToast('Enter valid TA hours (e.g., 1.5).', 'warning'); return; }
+    const checkedTopics = getCheckedValues('ta-topics-group');
+    const otherTopic = (document.getElementById('ta-topic-other')?.value || '').trim();
+    if (otherTopic) checkedTopics.push(otherTopic);
+    const topics = checkedTopics.length ? checkedTopics : ['General Technical Assistance'];
+
+    const taPayload = {
+      date: document.getElementById('ta-date')?.value || todayIsoStr(),
+      code,
+      site: document.getElementById('ta-site')?.value || 'Sentli',
+      funder: document.getElementById('ta-funder')?.value || 'Kellogg',
+      mode: document.getElementById('ta-mode')?.value || 'Farm visit',
+      staff: (document.getElementById('ta-staff')?.value || '').trim(),
+      startTime: document.getElementById('ta-start')?.value || '',
+      endTime: document.getElementById('ta-end')?.value || '',
+      hours,
+      topics,
+      topic: topics.join(', ').slice(0, 500),
+      barriers: (document.getElementById('ta-barriers')?.value || '').trim(),
+      notes: (document.getElementById('ta-notes')?.value || '').trim(),
+      followupDate: document.getElementById('ta-followup')?.value || ''
+    };
+
+    try {
+      let savedTaId = 'local-ta-' + Date.now();
+      if (db) {
+        const ref = await db.collection('ta_log').add({
+          ...taPayload,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        savedTaId = ref.id;
+      }
+      if (!taLogs.some(t => t.id === savedTaId)) {
+        taLogs.unshift({ id: savedTaId, ...taPayload });
+        setCachedData('ta_log', taLogs);
+      }
+      renderTaPortal();
+      renderFarmerCrm();
+      updateCompiledReport();
+      e.target.reset();
+      document.getElementById('ta-date').value = todayIsoStr();
+      showToast(`Logged ${hours} hr 1-on-1 TA session for ${code}!`, 'success');
+    } catch (err) {
+      console.error('Save TA log error:', err);
+      taLogs.unshift({ id: 'local-ta-' + Date.now(), ...taPayload });
+      setCachedData('ta_log', taLogs);
+      renderTaPortal();
+      renderFarmerCrm();
+      updateCompiledReport();
+      showToast(`Saved TA session locally (${err.code || 'offline'}).`, 'warning');
+    }
+  });
+
+  // Delegated clicks for 360° dossier, Edit Profile, +TA, +Outcome, and Delete buttons
+  document.addEventListener('click', async (e) => {
+    const open360 = e.target.closest('.btn-open-farmer-360');
+    if (open360) {
+      e.preventDefault();
+      document.getElementById('eventProfileModal')?.classList.remove('active');
+      openFarmerDossier(open360.getAttribute('data-code'));
+      return;
+    }
+    const startProf = e.target.closest('.btn-start-farmer-profile, .btn-edit-farmer');
+    if (startProf) {
+      e.preventDefault();
+      const c = startProf.getAttribute('data-code');
+      document.getElementById('farmerProfileModal')?.classList.remove('active');
+      switchTab('farmers-view');
+      populateFarmerFormForCode(c);
+      document.getElementById('farmerOutcomeDrawer')?.classList.remove('active');
+      const dr = document.getElementById('farmerIntakeDrawer');
+      if (dr) { dr.classList.add('active'); dr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      return;
+    }
+    const qTa = e.target.closest('.btn-quick-ta');
+    if (qTa) {
+      e.preventDefault();
+      const c = normParticipantCode(qTa.getAttribute('data-code'));
+      document.getElementById('farmerProfileModal')?.classList.remove('active');
+      switchTab('ta-view');
+      const inp = document.getElementById('ta-code');
+      if (inp) { inp.value = c; inp.focus(); }
+      return;
+    }
+    const qOut = e.target.closest('.btn-quick-outcome');
+    if (qOut) {
+      e.preventDefault();
+      const c = normParticipantCode(qOut.getAttribute('data-code'));
+      document.getElementById('farmerProfileModal')?.classList.remove('active');
+      switchTab('farmers-view');
+      document.getElementById('farmerIntakeDrawer')?.classList.remove('active');
+      const dr = document.getElementById('farmerOutcomeDrawer');
+      if (dr) { dr.classList.add('active'); dr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      const inp = document.getElementById('fo-code');
+      if (inp) inp.value = c;
+      return;
+    }
+    const delProf = e.target.closest('.btn-del-farmer');
+    if (delProf) {
+      const code = normParticipantCode(delProf.getAttribute('data-code'));
+      if (!code || !confirm(`Delete Farmer Profile for ${code}? (Workshop attendance and private registry code are preserved.)`)) return;
+      try {
+        if (db) await db.collection('farmer_profiles').doc(code).delete();
+        farmerProfiles = farmerProfiles.filter(x => x.code !== code);
+        setCachedData('farmer_profiles', farmerProfiles);
+        renderFarmerCrm(); renderParticipants(); updateCompiledReport();
+        showToast(`Deleted Farmer Profile for ${code}.`, 'success');
+      } catch (err) { showToast('Could not delete profile (' + (err.code || 'error') + ').', 'error'); }
+      return;
+    }
+    const delTa = e.target.closest('.btn-del-ta');
+    if (delTa) {
+      const id = delTa.getAttribute('data-id');
+      if (!id || !confirm('Delete this 1-on-1 TA session?')) return;
+      try {
+        if (db && !id.startsWith('local-')) await db.collection('ta_log').doc(id).delete();
+        taLogs = taLogs.filter(x => x.id !== id);
+        setCachedData('ta_log', taLogs);
+        renderTaPortal(); renderFarmerCrm(); updateCompiledReport();
+        showToast('TA session deleted.', 'success');
+      } catch (err) { showToast('Could not delete (' + (err.code || 'error') + ').', 'error'); }
+      return;
+    }
+    const delOut = e.target.closest('.btn-del-outcome');
+    if (delOut) {
+      const id = delOut.getAttribute('data-id');
+      if (!id || !confirm('Delete this outcome check-in?')) return;
+      try {
+        if (db && !id.startsWith('local-')) await db.collection('farmer_outcomes').doc(id).delete();
+        farmerOutcomes = farmerOutcomes.filter(x => x.id !== id);
+        setCachedData('farmer_outcomes', farmerOutcomes);
+        renderFarmerCrm();
+        showToast('Outcome check-in deleted.', 'success');
+      } catch (err) { showToast('Could not delete (' + (err.code || 'error') + ').', 'error'); }
+      return;
+    }
+    if (e.target.id === 'farmerProfileModal') e.target.classList.remove('active');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.getElementById('farmerProfileModal')?.classList.remove('active');
+  });
+
+  // Filter inputs
+  ['fpSearch', 'fpFilterStage', 'fpFilterProgram', 'fpFilterSite'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderFarmerCrm);
+    document.getElementById(id)?.addEventListener('change', renderFarmerCrm);
+  });
+  ['taSearch', 'taFilterFunder', 'taFilterSite'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderTaPortal);
+    document.getElementById(id)?.addEventListener('change', renderTaPortal);
+  });
+
+  // CSV Exports for CRM & TA Portal
+  document.getElementById('btnExportFarmersCsv')?.addEventListener('click', () => {
+    const rollup = buildGrowerRollupMap();
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    let csv = 'Code,Baseline Stage,Current Stage,Year Started,Partner,Programs,Land Access,Baseline Acres,Current Acres,Crops,Certifications,Markets,Workshops Attended,TA Sessions,TA Hours,Outcome Check-Ins,Cumulative Sales ($),Grants/Loans Unlocked ($),12-Month Goals,6-Mo Follow-Up,12-Mo Follow-Up\n';
+    Object.values(rollup).filter(g => g.profile).sort((a, b) => a.code.localeCompare(b.code)).forEach(g => {
+      const fp = g.profile;
+      csv += [
+        q(g.code), q(fp.baselineStage || fp.stage), q(fp.stage), fp.yearStarted || '',
+        q(fp.site), q((fp.programs || []).join('; ')), q(fp.landAccess),
+        fp.baselineAcres ?? '', fp.currentAcres ?? fp.acres ?? '',
+        q(fp.crops), q((fp.certifications || []).join('; ')), q((fp.markets || []).join('; ')),
+        g.workshops.length, g.taSessions.length, Math.round(g.taHours * 100) / 100,
+        g.outcomes.length, g.totalSales.toFixed(2), g.totalGrants.toFixed(2),
+        q(fp.goals), q(fp.followup6MoDate), q(fp.followup12MoDate)
+      ].join(',') + '\n';
+    });
+    downloadCsvFile(csv, `Longitudinal_Farmer_Profiles_CRM_${todayIsoStr()}.csv`);
+  });
+
+  document.getElementById('btnExportTaCsv')?.addEventListener('click', () => {
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    let csv = 'Date,Participant Code,Partner,Funder,Mode,Hours,Start Time,End Time,Advisor/Staff,Topics,Barriers Identified,Notes/Actions Agreed,Next Follow-Up\n';
+    [...taLogs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).forEach(t => {
+      csv += [
+        q(t.date), q(t.code), q(t.site), q(t.funder), q(t.mode), t.hours || 0,
+        q(t.startTime), q(t.endTime), q(t.staff),
+        q(Array.isArray(t.topics) ? t.topics.join('; ') : t.topic),
+        q(t.barriers), q(t.notes), q(t.followupDate)
+      ].join(',') + '\n';
+    });
+    downloadCsvFile(csv, `Technical_Assistance_Hours_Log_${todayIsoStr()}.csv`);
+  });
+
+  // Real-time Firestore listeners for farmer_profiles, ta_log, and farmer_outcomes
+  renderFarmerCrm();
+  renderTaPortal();
+  refreshParticipantDatalist();
+
+  if (db) {
+    db.collection('farmer_profiles').onSnapshot((snap) => {
+      const live = [];
+      snap.forEach(doc => live.push({ code: doc.id, ...doc.data() }));
+      farmerProfiles = live;
+      setCachedData('farmer_profiles', live);
+      refreshParticipantDatalist();
+      renderFarmerCrm();
+      renderParticipants();
+      updateCompiledReport();
+    }, (err) => console.warn('farmer_profiles listener warning:', err));
+
+    db.collection('ta_log').onSnapshot((snap) => {
+      const live = [];
+      snap.forEach(doc => live.push({ id: doc.id, ...doc.data() }));
+      taLogs = live;
+      setCachedData('ta_log', live);
+      renderTaPortal();
+      renderFarmerCrm();
+      updateCompiledReport();
+    }, (err) => console.warn('ta_log listener warning:', err));
+
+    db.collection('farmer_outcomes').onSnapshot((snap) => {
+      const live = [];
+      snap.forEach(doc => live.push({ id: doc.id, ...doc.data() }));
+      farmerOutcomes = live;
+      setCachedData('farmer_outcomes', live);
+      renderFarmerCrm();
+    }, (err) => console.warn('farmer_outcomes listener warning:', err));
+  }
+
+  // Honor initial URL hash (#farmers, #ta, #compiled, #report, etc.)
+  const applyInitialHash = () => {
+    const h = (window.location.hash || '').replace(/^#/, '');
+    if (!h) return;
+    const matchLink = Array.from(navLinks).find(l => (l.getAttribute('href') || '').replace(/^#/, '') === h);
+    if (matchLink) switchTab(matchLink.getAttribute('data-target'), false);
+  };
+  applyInitialHash();
+  window.addEventListener('hashchange', applyInitialHash);
 
   // ----- Participant registry listener + search/export -----
   if (db) {

@@ -6,7 +6,7 @@
   <title>W.K. Kellogg Foundation Project Dashboard</title>
   <script src="../command_center/staff_gate.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=20261211b">
 </head>
 <body>
 
@@ -87,6 +87,18 @@
         <a href="#forms" class="nav-link" data-target="forms-view">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
           Forms Library
+        </a>
+      </li>
+      <li id="navFarmers">
+        <a href="#farmers" class="nav-link" data-target="farmers-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+          Farmer Profiles (CRM)
+        </a>
+      </li>
+      <li id="navTa">
+        <a href="#ta" class="nav-link" data-target="ta-view">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          1-on-1 TA Hours
         </a>
       </li>
       <li id="navParticipants">
@@ -1303,6 +1315,557 @@
         </div>
       </section>
 
+      <!-- =========================================================
+           PHASE 2A: MULTI-YEAR FARMER & PARTICIPANT PROFILES (CRM)
+           ========================================================= -->
+      <section id="farmers-view" class="view-section">
+        <header class="section-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h2>👩‍🌾 Farmer &amp; Grower Profiles — Longitudinal CRM</h2>
+            <p>Track growers across multiple years and grants (Kellogg · USDA BFRDP · Hub Incubator) from home gardener to commercial operation, using privacy-safe participant codes (<code>P-0001</code>).</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" id="btnOpenFarmerIntake" class="btn-submit crm-write-only" style="margin-top:0;">+ Intake / Edit Profile (FORM-08)</button>
+            <button type="button" id="btnOpenOutcomeDrawer" class="btn-secondary crm-write-only" style="font-weight:600; border-color:#93C5FD; background:#EFF6FF; color:#1E40AF;">📈 Log 6/12-Mo Outcome (FORM-09)</button>
+            <button type="button" id="btnExportFarmersCsv" class="btn-secondary">📥 Export CRM &amp; Outcomes CSV</button>
+          </div>
+        </header>
+
+        <!-- Shared datalist for P-codes across CRM, Outcomes, and TA Portal -->
+        <datalist id="participantCodeList"></datalist>
+
+        <!-- Lifecycle Pipeline & Cumulative Economic Impact Strip -->
+        <div id="farmerPipelineStrip" class="crm-pipeline-grid"></div>
+
+        <!-- Follow-Up Radar (Overdue / Upcoming 6-mo, 12-mo, and TA check-ins) -->
+        <div id="farmerFollowupRadar"></div>
+
+        <!-- Collapsible Drawer 1: FORM-08 Farmer / Participant Profile Intake -->
+        <div id="farmerIntakeDrawer" class="crm-drawer crm-write-only">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+            <div>
+              <h3 style="margin:0;">📋 FORM-08 — Farmer / Participant Profile Intake</h3>
+              <p class="text-secondary" style="font-size:0.8rem; margin:0.2rem 0 0;">Baseline &amp; current grower profile keyed by Participant Code. Names and contact details never enter this collection.</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="btnCloseFarmerIntake">Close ✕</button>
+          </div>
+
+          <!-- Optional Registry Mint Helper (matches detachable bottom half of FORM-08) -->
+          <details id="newRegistryMintBox" style="background:#FFFBEB; border:1px dashed #F59E0B; border-radius:10px; padding:0.65rem 0.9rem; margin-bottom:1rem; font-size:0.82rem;">
+            <summary style="cursor:pointer; font-weight:600; color:#92400E;">✂ Person doesn't have a P-Code yet? Mint one in the private Staff Registry first</summary>
+            <p style="margin:0.4rem 0 0.6rem; color:#78350F;">Matches the detachable bottom slip of FORM-08. Contact info is saved <strong>only</strong> to <code>participant_registry</code> and returns a clean <code>P-XXXX</code> code below.</p>
+            <div class="form-row" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:0.6rem; align-items:end;">
+              <div class="form-group" style="margin:0;"><label style="font-size:0.76rem;">Full Name</label><input type="text" id="mint-name" placeholder="e.g., Juan Perez"></div>
+              <div class="form-group" style="margin:0;"><label style="font-size:0.76rem;">Phone (optional)</label><input type="text" id="mint-phone" placeholder="956-555-0100"></div>
+              <div class="form-group" style="margin:0;"><label style="font-size:0.76rem;">Email (optional)</label><input type="email" id="mint-email" placeholder="grower@example.com"></div>
+              <div><button type="button" id="btnMintFarmerCode" class="btn-secondary btn-sm" style="background:#FEF3C7; border-color:#F59E0B; color:#92400E; font-weight:700; padding:0.6rem 0.9rem;">✨ Mint / Lookup Code</button></div>
+            </div>
+          </details>
+
+          <form id="farmerIntakeForm" class="reporting-form">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.85rem;">
+              <div class="form-group">
+                <label for="fp-code">Participant Code *</label>
+                <input type="text" id="fp-code" list="participantCodeList" placeholder="e.g., P-0001" required>
+              </div>
+              <div class="form-group">
+                <label for="fp-date">Intake / Update Date *</label>
+                <input type="date" id="fp-date" required>
+              </div>
+              <div class="form-group">
+                <label for="fp-year-started">Year Started Growing</label>
+                <input type="number" id="fp-year-started" min="1950" max="2035" placeholder="e.g., 2024">
+              </div>
+              <div class="form-group">
+                <label for="fp-site">Primary Partner *</label>
+                <select id="fp-site" required>
+                  <option value="Sentli">Sentli Center</option>
+                  <option value="UTRGV">UTRGV / Hub of Prosperity</option>
+                  <option value="Joint">Joint (UTRGV + Sentli)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.85rem; margin-top:0.5rem;">
+              <div class="form-group">
+                <label for="fp-stage">Journey Stage (Lifecycle) *</label>
+                <select id="fp-stage" required>
+                  <option value="Curious / Home Gardener">1 · Curious / Home Gardener</option>
+                  <option value="Beginning Grower">2 · Beginning Grower</option>
+                  <option value="Beginning Farmer / Rancher (0-10 yrs)">3 · Beginning Farmer / Rancher (0–10 yrs)</option>
+                  <option value="Established Operation">4 · Established / Scaling Operation</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fp-land">Land Access</label>
+                <select id="fp-land">
+                  <option value="Own">Own</option>
+                  <option value="Lease / Rent">Lease / Rent</option>
+                  <option value="Hub Incubator Plot">Hub Incubator Plot</option>
+                  <option value="Community Plot">Community Plot</option>
+                  <option value="None">None yet</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fp-acres">Acres Managed (approx.)</label>
+                <input type="number" id="fp-acres" min="0" step="0.01" placeholder="e.g., 1.5">
+              </div>
+              <div class="form-group">
+                <label for="fp-zip">Home / Farm ZIP (optional)</label>
+                <input type="text" id="fp-zip" maxlength="10" placeholder="e.g., 78542">
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:0.4rem;">
+              <label>Programs / Funding Streams</label>
+              <div class="chip-check-grid" id="fp-programs-group">
+                <label class="chip-check"><input type="checkbox" value="Kellogg" checked> Kellogg (WKKF)</label>
+                <label class="chip-check"><input type="checkbox" value="BFRDP"> USDA BFRDP</label>
+                <label class="chip-check"><input type="checkbox" value="Hub Incubator"> Hub Incubator Plot</label>
+                <label class="chip-check"><input type="checkbox" value="Sentli CSA Supplier"> Sentli CSA Producer</label>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:0.4rem;">
+              <label for="fp-crops">What Do They Grow or Raise?</label>
+              <input type="text" id="fp-crops" placeholder="e.g., Specialty greens, okra, herbs, tomatoes, laying hens">
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label>Current Certifications</label>
+                <div class="chip-check-grid" id="fp-certs-group">
+                  <label class="chip-check"><input type="checkbox" value="None"> None yet</label>
+                  <label class="chip-check"><input type="checkbox" value="In Transition"> In Transition</label>
+                  <label class="chip-check"><input type="checkbox" value="Organic"> USDA Organic</label>
+                  <label class="chip-check"><input type="checkbox" value="GAP"> GAP / Food Safety</label>
+                  <label class="chip-check"><input type="checkbox" value="CNG"> Certified Naturally Grown</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Markets Currently Selling To</label>
+                <div class="chip-check-grid" id="fp-markets-group">
+                  <label class="chip-check"><input type="checkbox" value="Not selling yet"> Not selling yet</label>
+                  <label class="chip-check"><input type="checkbox" value="Farmers' market"> Farmers' market</label>
+                  <label class="chip-check"><input type="checkbox" value="CSA / box delivery"> CSA / box delivery</label>
+                  <label class="chip-check"><input type="checkbox" value="Restaurants"> Restaurants</label>
+                  <label class="chip-check"><input type="checkbox" value="Grocery / wholesale"> Grocery / wholesale</label>
+                  <label class="chip-check"><input type="checkbox" value="Schools / institutions"> Schools / institutions</label>
+                  <label class="chip-check"><input type="checkbox" value="Roadside / direct"> Roadside / direct</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:0.4rem;">
+              <label for="fp-goals">Goals for the Next 12 Months</label>
+              <textarea id="fp-goals" rows="2" placeholder="e.g., Scale drip irrigation to 1 acre, pass GAP readiness audit, supply Sentli Farm2Go CSA boxes."></textarea>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label for="fp-fup6">6-Month Follow-Up Date</label>
+                <input type="date" id="fp-fup6">
+              </div>
+              <div class="form-group">
+                <label for="fp-fup12">12-Month Follow-Up Date</label>
+                <input type="date" id="fp-fup12">
+              </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; align-items:center; margin-top:0.75rem;">
+              <button type="submit" class="btn-submit" style="margin-top:0;">💾 Save Farmer Profile</button>
+              <button type="button" class="btn-secondary" id="btnResetFarmerForm">Clear Form</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Collapsible Drawer 2: FORM-09 Post-Season Outcomes Follow-up -->
+        <div id="farmerOutcomeDrawer" class="crm-drawer drawer-outcome crm-write-only">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+            <div>
+              <h3 style="margin:0;">📈 FORM-09 — Post-Season Outcomes Follow-Up (6- &amp; 12-Month / Multi-Year)</h3>
+              <p class="text-secondary" style="font-size:0.8rem; margin:0.2rem 0 0;">Record sales, new markets, acres added, certifications earned, and grants/loans unlocked. Automatically updates the grower's profile.</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="btnCloseOutcomeDrawer">Close ✕</button>
+          </div>
+
+          <form id="farmerOutcomeForm" class="reporting-form">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.85rem;">
+              <div class="form-group">
+                <label for="fo-code">Participant Code *</label>
+                <input type="text" id="fo-code" list="participantCodeList" placeholder="e.g., P-0001" required>
+              </div>
+              <div class="form-group">
+                <label for="fo-date">Check-In Date *</label>
+                <input type="date" id="fo-date" required>
+              </div>
+              <div class="form-group">
+                <label for="fo-checkpoint">Follow-Up Milestone *</label>
+                <select id="fo-checkpoint" required>
+                  <option value="6-Month">6-Month Follow-Up</option>
+                  <option value="12-Month">12-Month Follow-Up</option>
+                  <option value="24-Month (Year 2)">24-Month (Year 2)</option>
+                  <option value="36-Month (Year 3)">36-Month (Year 3)</option>
+                  <option value="Post-Season">Post-Season Check-In</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fo-funder">Funder Attribution</label>
+                <select id="fo-funder">
+                  <option value="Kellogg">Kellogg (WKKF)</option>
+                  <option value="BFRDP">USDA BFRDP</option>
+                  <option value="Joint">Joint (Kellogg + BFRDP)</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label for="fo-period">Period Covered</label>
+                <input type="text" id="fo-period" placeholder="e.g., Jun – Dec 2026">
+              </div>
+              <div class="form-group">
+                <label for="fo-contact">How Contacted</label>
+                <select id="fo-contact">
+                  <option value="In person">In person</option>
+                  <option value="Phone">Phone</option>
+                  <option value="Email / text">Email / text</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="fo-staff">Completed By (Staff)</label>
+                <input type="text" id="fo-staff" placeholder="e.g., Sentli Advisor / Maria">
+              </div>
+              <div class="form-group">
+                <label for="fo-new-stage">Stage Progression (Optional)</label>
+                <select id="fo-new-stage">
+                  <option value="">Keep current stage</option>
+                  <option value="Curious / Home Gardener">1 · Curious / Home Gardener</option>
+                  <option value="Beginning Grower">2 · Beginning Grower</option>
+                  <option value="Beginning Farmer / Rancher (0-10 yrs)">3 · Beginning Farmer / Rancher (0–10 yrs)</option>
+                  <option value="Established Operation">4 · Established / Scaling Operation</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label for="fo-sales">Farm Sales This Period ($)</label>
+                <input type="number" id="fo-sales" min="0" step="0.01" placeholder="e.g., 2450.00">
+              </div>
+              <div class="form-group">
+                <label for="fo-acres-added">Acres Added (+)</label>
+                <input type="number" id="fo-acres-added" min="0" step="0.01" placeholder="e.g., 0.5">
+              </div>
+              <div class="form-group">
+                <label for="fo-grants-amount">Grants / Loans Unlocked ($)</label>
+                <input type="number" id="fo-grants-amount" min="0" step="0.01" placeholder="e.g., 5000.00">
+              </div>
+              <div class="form-group">
+                <label for="fo-grants-desc">Grant / Loan Source</label>
+                <input type="text" id="fo-grants-desc" placeholder="e.g., NRCS EQIP, FSA Microloan">
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label for="fo-new-markets">New Markets or Buyers Reached</label>
+                <input type="text" id="fo-new-markets" placeholder="e.g., Sentli CSA wholesale, McAllen restaurant, Edinburg market">
+              </div>
+              <div class="form-group">
+                <label>New Certifications Obtained</label>
+                <div class="chip-check-grid" id="fo-certs-group">
+                  <label class="chip-check"><input type="checkbox" value="Organic"> USDA Organic</label>
+                  <label class="chip-check"><input type="checkbox" value="GAP"> GAP / Food Safety</label>
+                  <label class="chip-check"><input type="checkbox" value="CNG"> Certified Naturally Grown</label>
+                  <label class="chip-check"><input type="checkbox" value="In Transition"> In Transition</label>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group">
+                <label for="fo-challenges">Challenges Encountered</label>
+                <textarea id="fo-challenges" rows="2" placeholder="e.g., Summer heat stress, cold storage capacity, irrigation pressure"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="fo-help">Help Still Needed</label>
+                <textarea id="fo-help" rows="2" placeholder="e.g., Packhouse food-safety SOP review, shade cloth sourcing"></textarea>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:0.85rem; margin-top:0.4rem;">
+              <div class="form-group" style="min-width:210px; margin:0;">
+                <label for="fo-next-fup">Next Follow-Up Date</label>
+                <input type="date" id="fo-next-fup">
+              </div>
+              <button type="submit" class="btn-submit" style="margin-top:0;">📈 Save Outcome &amp; Update Profile</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Master Grower Profiles Directory Card -->
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+            <div>
+              <h3 style="margin:0;">🌱 Active Grower &amp; Farmer Directory</h3>
+              <p class="text-secondary" style="font-size:0.8rem; margin:0.15rem 0 0;">Click any grower's <strong>360° Dossier</strong> button to view their full multi-year timeline of workshops, 1-on-1 TA hours, and economic outcomes.</p>
+            </div>
+            <span class="record-count" id="farmerDirectoryCount">0 Profiles</span>
+          </div>
+
+          <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1rem;">
+            <input type="search" id="fpSearch" placeholder="Search code, crops, markets (admins: name)..." style="padding:0.48rem 0.75rem; border:1px solid var(--border-color); border-radius:8px; min-width:240px; flex:1;">
+            <select id="fpFilterStage" style="padding:0.48rem 0.7rem; border:1px solid var(--border-color); border-radius:8px;">
+              <option value="">All Lifecycle Stages</option>
+              <option value="Curious / Home Gardener">1 · Curious / Home Gardener</option>
+              <option value="Beginning Grower">2 · Beginning Grower</option>
+              <option value="Beginning Farmer / Rancher (0-10 yrs)">3 · Beginning Farmer / Rancher</option>
+              <option value="Established Operation">4 · Established Operation</option>
+            </select>
+            <select id="fpFilterProgram" style="padding:0.48rem 0.7rem; border:1px solid var(--border-color); border-radius:8px;">
+              <option value="">All Programs / Grants</option>
+              <option value="Kellogg">Kellogg (WKKF)</option>
+              <option value="BFRDP">USDA BFRDP</option>
+              <option value="Hub Incubator">Hub Incubator</option>
+              <option value="Sentli CSA Supplier">Sentli CSA Producer</option>
+            </select>
+            <select id="fpFilterSite" style="padding:0.48rem 0.7rem; border:1px solid var(--border-color); border-radius:8px;">
+              <option value="">All Partners</option>
+              <option value="Sentli">Sentli</option>
+              <option value="UTRGV">UTRGV</option>
+              <option value="Joint">Joint</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-grid" id="farmerProfilesTable" style="font-size:0.83rem;">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Lifecycle Stage</th>
+                  <th>Programs &amp; Partner</th>
+                  <th>Land &amp; Crops</th>
+                  <th>Workshops</th>
+                  <th>1-on-1 TA</th>
+                  <th>Outcomes ($ Sales / Grants)</th>
+                  <th>Next Follow-Up</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Longitudinal Post-Season Outcomes Ledger -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+            <div>
+              <h3 style="margin:0;">📊 Logged 6- &amp; 12-Month Outcomes Check-Ins (FORM-09)</h3>
+              <p class="text-secondary" style="font-size:0.8rem; margin:0.15rem 0 0;">Longitudinal economic, acreage, market, and certification milestones reported across follow-up cycles.</p>
+            </div>
+            <span class="record-count" id="farmerOutcomesCount">0 Check-Ins</span>
+          </div>
+          <div class="table-responsive">
+            <table class="data-grid" id="farmerOutcomesTable" style="font-size:0.82rem;">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Code</th>
+                  <th>Milestone</th>
+                  <th>Funder</th>
+                  <th>Sales ($)</th>
+                  <th>Acres +</th>
+                  <th>New Markets &amp; Certs</th>
+                  <th>Grants / Loans</th>
+                  <th>Challenges / Next Help</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           PHASE 2B: 1-ON-1 TECHNICAL ASSISTANCE (TA) HOURS PORTAL
+           ========================================================= -->
+      <section id="ta-view" class="view-section">
+        <header class="section-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h2>🛠️ 1-on-1 Technical Assistance (TA) Hours Portal</h2>
+            <p>Log individual farm visits, office consultations, and phone/video advising by Participant Code (<code>FORM-07</code>). Automatically rolls up into farmer profiles and grant deliverables.</p>
+          </div>
+          <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" id="btnExportTaCsv" class="btn-secondary">📥 Export TA Hours CSV</button>
+          </div>
+        </header>
+
+        <!-- TA Executive KPI Summary Strip -->
+        <div id="taKpiStrip" class="crm-pipeline-grid"></div>
+
+        <div class="ta-portal-grid">
+          <!-- Left: FORM-07 Entry Card -->
+          <div class="report-form-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+              <h3 class="form-title" style="margin:0;">Log 1-on-1 TA Session (FORM-07)</h3>
+              <a href="../forms/form-07-technical-assistance-log.html" target="_blank" rel="noopener" style="font-size:0.76rem; color:var(--primary-color); font-weight:600; text-decoration:none;">🖨️ Blank Form →</a>
+            </div>
+            <form id="taLogForm" class="reporting-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.2rem;">
+                    <label for="ta-date" style="margin:0;">Date *</label>
+                    <button type="button" class="btn-quick-date" id="btnTaToday">Today</button>
+                  </div>
+                  <input type="date" id="ta-date" required>
+                </div>
+                <div class="form-group">
+                  <label for="ta-code">Participant Code *</label>
+                  <input type="text" id="ta-code" list="participantCodeList" placeholder="e.g., P-0001" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ta-site">Partner *</label>
+                  <select id="ta-site" required>
+                    <option value="Sentli">Sentli Center</option>
+                    <option value="UTRGV">UTRGV / Hub</option>
+                    <option value="Joint">Joint</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ta-funder">Funder *</label>
+                  <select id="ta-funder" required>
+                    <option value="Kellogg">Kellogg (WKKF)</option>
+                    <option value="BFRDP">USDA BFRDP</option>
+                    <option value="Joint">Joint (Kellogg + BFRDP)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ta-mode">Delivery Mode *</label>
+                  <select id="ta-mode" required>
+                    <option value="Farm visit">Farm visit</option>
+                    <option value="Office">Office / Hub plot</option>
+                    <option value="Phone">Phone</option>
+                    <option value="Video">Video</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ta-staff">Advisor / Staff</label>
+                  <input type="text" id="ta-staff" placeholder="e.g., Shakera / Maria / Katy">
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.6rem;">
+                <div class="form-group">
+                  <label for="ta-start">Start Time</label>
+                  <input type="time" id="ta-start">
+                </div>
+                <div class="form-group">
+                  <label for="ta-end">End Time</label>
+                  <input type="time" id="ta-end">
+                </div>
+                <div class="form-group">
+                  <label for="ta-hours">Hours Total *</label>
+                  <input type="number" id="ta-hours" min="0.25" max="24" step="0.25" placeholder="1.5" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Topics Covered (check all that apply)</label>
+                <div class="chip-check-grid" id="ta-topics-group">
+                  <label class="chip-check"><input type="checkbox" value="Wholesale readiness"> Wholesale readiness</label>
+                  <label class="chip-check"><input type="checkbox" value="Marketing"> Marketing</label>
+                  <label class="chip-check"><input type="checkbox" value="GAP / food safety"> GAP / food safety</label>
+                  <label class="chip-check"><input type="checkbox" value="Organic certification"> Organic certification</label>
+                  <label class="chip-check"><input type="checkbox" value="Irrigation / water"> Irrigation / water</label>
+                  <label class="chip-check"><input type="checkbox" value="Soil health"> Soil health</label>
+                  <label class="chip-check"><input type="checkbox" value="Crop planning"> Crop planning</label>
+                  <label class="chip-check"><input type="checkbox" value="Pest management"> Pest management</label>
+                  <label class="chip-check"><input type="checkbox" value="Business planning"> Business planning</label>
+                  <label class="chip-check"><input type="checkbox" value="Access to credit / grants"> Credit / grants</label>
+                </div>
+                <input type="text" id="ta-topic-other" placeholder="Other topic (optional)..." style="margin-top:0.5rem;">
+              </div>
+
+              <div class="form-group">
+                <label for="ta-barriers">Barriers Identified</label>
+                <textarea id="ta-barriers" rows="2" placeholder="e.g., Lack of wash-pack shade structure, buyer invoice terms, drip emitter clogging"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="ta-notes">Notes / Actions Agreed</label>
+                <textarea id="ta-notes" rows="2" placeholder="e.g., Mapped 4-bed winter brassica rotation; scheduled follow-up soil EC test."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="ta-followup">Next Follow-Up Date (optional)</label>
+                <input type="date" id="ta-followup">
+              </div>
+
+              <button type="submit" class="btn-submit" style="width:100%;">🛠️ Save 1-on-1 TA Session</button>
+            </form>
+          </div>
+
+          <!-- Right: Topic Analytics + TA Sessions Ledger -->
+          <div style="display:flex; flex-direction:column; gap:1.25rem;">
+            <div class="card">
+              <h3 style="margin:0 0 0.35rem;">📊 TA Hours by Topic &amp; Technical Need</h3>
+              <p class="text-secondary" style="font-size:0.8rem; margin:0 0 0.85rem;">Shows where growers are requesting the most hands-on advising hours.</p>
+              <div id="taTopicBreakdown"></div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+                <h3 style="margin:0;">📋 1-on-1 TA Sessions Ledger</h3>
+                <span class="record-count" id="taLedgerCount">0 Sessions</span>
+              </div>
+
+              <div class="no-print" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+                <input type="search" id="taSearch" placeholder="Search code, topic, staff, notes..." style="padding:0.45rem 0.7rem; border:1px solid var(--border-color); border-radius:8px; flex:1; min-width:180px;">
+                <select id="taFilterFunder" style="padding:0.45rem 0.65rem; border:1px solid var(--border-color); border-radius:8px;">
+                  <option value="">All Funders</option>
+                  <option value="Kellogg">Kellogg</option>
+                  <option value="BFRDP">BFRDP</option>
+                  <option value="Joint">Joint</option>
+                </select>
+                <select id="taFilterSite" style="padding:0.45rem 0.65rem; border:1px solid var(--border-color); border-radius:8px;">
+                  <option value="">All Partners</option>
+                  <option value="Sentli">Sentli</option>
+                  <option value="UTRGV">UTRGV</option>
+                  <option value="Joint">Joint</option>
+                </select>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-grid" id="taLogTable" style="font-size:0.82rem;">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Grower</th>
+                      <th>Partner / Funder</th>
+                      <th>Mode &amp; Hours</th>
+                      <th>Topics</th>
+                      <th>Barriers &amp; Actions</th>
+                      <th>Follow-Up</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- PARTICIPANTS VIEW -->
       <section id="participants-view" class="view-section">
         <header class="section-header">
@@ -1317,7 +1880,7 @@
           </div>
           <div class="table-responsive">
             <table class="data-grid" id="participantsTable" style="font-size:0.85rem;">
-              <thead><tr><th>Code</th><th>Name</th><th>Events Attended</th><th>Progress to 5 sessions</th><th>Status</th></tr></thead>
+              <thead><tr><th>Code</th><th>Name</th><th>Events Attended</th><th>Progress to 5 sessions</th><th>Status</th><th>Grower CRM</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -1642,6 +2205,11 @@
     <div class="event-profile-card" id="eventProfileBody"></div>
   </div>
 
+  <!-- 360° Longitudinal Farmer Dossier Modal -->
+  <div id="farmerProfileModal" class="event-profile-modal" role="dialog" aria-modal="true">
+    <div class="event-profile-card farmer-dossier-card" id="farmerProfileBody"></div>
+  </div>
+
   <!-- Photo Lightbox Modal -->
   <div id="imageLightboxModal" class="image-lightbox-modal" onclick="this.classList.remove('active')">
     <span class="lightbox-close">&times;</span>
@@ -1656,6 +2224,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../shared/staff_auth.js?v=2"></script>
-  <script src="dashboard.js?v=20261210f"></script>
+  <script src="dashboard.js?v=20261211b"></script>
 </body>
 </html>

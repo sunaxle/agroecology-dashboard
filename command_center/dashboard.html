@@ -79,6 +79,8 @@
       <a href="../rgv_food_system_solutions.html">🌎 10-Agent RGV Food Solutions Hub →</a>
       <a href="../fbrgv_civic_voice_demo.html">📣 "I Am Hungry" Civic Engine →</a>
       <a href="../wk_kellogg_foundation/dashboard.html">🌾 W.K. Kellogg Grant Hub →</a>
+      <a href="../wk_kellogg_foundation/dashboard.html#farmers">👩‍🌾 Grower Profiles CRM →</a>
+      <a href="../wk_kellogg_foundation/dashboard.html#ta">🛠️ 1-on-1 TA Hours Portal →</a>
       <a href="../bfrdp_grant/dashboard.html">🏛️ USDA-NIFA BFRDP Hub →</a>
       <a href="../campuses.html">🌳 Cool Schools 14-ISD GIS →</a>
       <a href="../farm_management.html">🌱 Hub of Prosperity Farm Planner →</a>
@@ -276,6 +278,42 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- Center-Wide Longitudinal Grower CRM & 1-on-1 TA Rollup Card -->
+      <div class="card-panel" id="ccLongitudinalCrmPanel" style="margin-bottom: 1.5rem; border-left: 4px solid #16a34a;">
+        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin:0;">👩‍🌾 Center-Wide Longitudinal Grower CRM &amp; 1-on-1 TA Impact</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin:0.15rem 0 0;">Live multi-year farmer lifecycle profiles, 1-on-1 technical assistance hours, and post-season economic outcomes shared across Kellogg, BFRDP &amp; Hub Incubator.</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <a href="../wk_kellogg_foundation/dashboard.html#farmers" class="btn btn-primary btn-sm">Open Grower CRM →</a>
+            <a href="../wk_kellogg_foundation/dashboard.html#ta" class="btn btn-secondary btn-sm">Log 1-on-1 TA Hours →</a>
+          </div>
+        </div>
+        <div id="ccCrmMetricsRow" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:0.75rem;">
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.9rem;">
+            <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase;">Grower Profiles</div>
+            <div style="font-size:1.35rem; font-weight:800; color:#0f172a;" id="ccCrmProfilesCount">0</div>
+            <div style="font-size:0.73rem; color:#64748b;" id="ccCrmStageSub">4-stage lifecycle tracked</div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.9rem;">
+            <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase;">1-on-1 TA Logged</div>
+            <div style="font-size:1.35rem; font-weight:800; color:#166534;" id="ccCrmTaHours">0 hrs</div>
+            <div style="font-size:0.73rem; color:#64748b;" id="ccCrmTaSub">0 advising sessions</div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.9rem;">
+            <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase;">Acres Managed</div>
+            <div style="font-size:1.35rem; font-weight:800; color:#0f172a;" id="ccCrmAcres">0 ac</div>
+            <div style="font-size:0.73rem; color:#64748b;" id="ccCrmAcresSub">Stewardship footprint</div>
+          </div>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:0.7rem 0.9rem;">
+            <div style="font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase;">Reported Grower Sales</div>
+            <div style="font-size:1.35rem; font-weight:800; color:#1e40af;" id="ccCrmSales">$0</div>
+            <div style="font-size:0.73rem; color:#64748b;" id="ccCrmGrantsSub">$0 grants/loans unlocked</div>
+          </div>
+        </div>
       </div>
 
       <!-- Unified Live Activity Feed -->
@@ -1150,7 +1188,7 @@
   </div>
 
   <script src="../shared/staff_auth.js?v=2"></script>
-  <script src="dashboard.js"></script>
+  <script src="dashboard.js?v=20261211a"></script>
   <script src="ux_enhancements.js"></script>
   <script src="digester_data.js"></script>
   <script src="digester_ui.js"></script>
