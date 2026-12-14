@@ -747,7 +747,7 @@
     const evalKeys = Object.values(m).filter(v => Number(v) > 0).length;
     if (/workshop|training/.test(t) && evalKeys === 0) issues.push({ k: 'eval', t: 'No evaluation counts (survey results)' });
     if (!att) issues.push({ k: 'count', t: 'No attendee headcount' });
-    const named = Array.isArray(r.attendees) ? r.attendees.length : 0;
+    const named = Array.isArray(r.attendees) ? r.attendees.filter(a => !(a && a.staff)).length : 0;
     if (Number(r.attendeeCount) > 0 && named > Number(r.attendeeCount)) issues.push({ k: 'math', t: `More names (${named}) than the headcount (${r.attendeeCount})` });
     const over = ['underserved', 'beginner', 'regenerative', 'nutrition', 'sustainableAg', 'gainedKnowledge', 'questionsAnswered', 'newConnections'].filter(k => Number(m[k]) > att);
     if (over.length) issues.push({ k: 'math', t: `Outcome counts higher than attendees (${over.join(', ')})` });
@@ -1007,7 +1007,7 @@
 
   function getRecordAttendeeCount(record) {
     if (!record) return 0;
-    const namedCount = Array.isArray(record.attendees) ? record.attendees.length : 0;
+    const namedCount = Array.isArray(record.attendees) ? record.attendees.filter(a => !(a && a.staff)).length : 0;
     const explicitCount = Number(record.attendeeCount);
     if (!isNaN(explicitCount) && explicitCount > 0) {
       return Math.max(explicitCount, namedCount);
