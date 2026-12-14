@@ -4513,8 +4513,8 @@
 
     for (let i = 0; i < valid.length; i++) {
       const { file, relPath } = valid[i];
-      if (file.size > 35 * 1024 * 1024) {
-        showToast(`Skipped ${file.name} (>35 MB single-file limit).`, 'warning');
+      if (file.size > 120 * 1024 * 1024) {
+        showToast(`Skipped ${file.name} (>120 MB single-file limit).`, 'warning');
         continue;
       }
       try {
