@@ -6,7 +6,7 @@
   <title>W.K. Kellogg Foundation Project Dashboard</title>
   <script src="../command_center/staff_gate.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css?v=20261211b">
+  <link rel="stylesheet" href="dashboard.css?v=20261214a">
 </head>
 <body>
 
@@ -29,8 +29,14 @@
     </div>
     
     <ul class="nav-links">
+      <li id="navJam">
+        <a href="#jam" class="nav-link active" data-target="jam-view" style="border: 1px solid rgba(74, 222, 128, 0.45);">
+          <span class="jam-live-dot" style="margin-right:2px; flex-shrink:0;"></span>
+          Live Jam &amp; File Dump
+        </a>
+      </li>
       <li>
-        <a href="#checklist" class="nav-link active" data-target="checklist-view">
+        <a href="#checklist" class="nav-link" data-target="checklist-view">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
           Deliverables Checklist
         </a>
@@ -125,9 +131,187 @@
 
   <!-- Main Content Area -->
   <main class="main-content">
-    
+
+    <!-- Persistent Top Quick-Jump Bar (visible whenever viewing any other tab during the Jam Session) -->
+    <div id="jamGlobalBanner" class="jam-top-banner no-print" style="display:none;">
+      <div>
+        <strong style="font-size:0.92rem;"><span class="jam-live-dot"></span>LIVE TEAM JAM SESSION &amp; FILE DUMP ACTIVE</strong>
+        <span style="font-size:0.82rem; color:#D1FAE5; margin-left:0.5rem;">Drop Excel files, scanned sign-in sheets, surveys, docs &amp; photos for live minute-by-minute ingestion.</span>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <span id="jamBannerQueuePill" class="tag" style="background:rgba(255,255,255,0.16); color:#fff; font-size:0.75rem;">0 files in dump</span>
+        <button type="button" id="btnJumpToJam" class="btn-secondary btn-sm" style="background:#34D399; border:none; color:#064E3B; font-weight:800;">📥 Open File Dump &amp; Needs Assessment →</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 0 (DEFAULT TOP VIEW): LIVE TEAM JAM SESSION,
+         CONTRACT NEEDS ASSESSMENT & UNIVERSAL FILE DUMP
+         ========================================================= -->
+    <section id="jam-view" class="view-section active">
+      <div class="jam-top-banner">
+        <div>
+          <div style="font-size:0.74rem; font-weight:700; letter-spacing:0.06em; color:#A7F3D0; text-transform:uppercase;">
+            <span class="jam-live-dot"></span>W.K. Kellogg Foundation (`P-6042321-2025` · $150,000) · Month 9.5 of 18 (53% Elapsed · 8.5 Months Left)
+          </div>
+          <h2 style="margin:0.2rem 0 0.25rem; color:#FFFFFF; font-size:1.45rem;">Team Jam Session: Contract Gap Assessment &amp; Universal File Dump</h2>
+          <p style="margin:0; font-size:0.86rem; color:#E2E8F0;">Drop any Excel files, Word/PDF docs, event photos, or scanned sign-in sheets &amp; surveys below. A live watcher checks this inbox every minute to clean, de-identify, and populate the dashboard.</p>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary btn-sm" onclick="window.switchKelloggTab('compiled-view')" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.3);">📊 View Live Compiled Report →</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="window.switchKelloggTab('report-view')" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.3);">📈 View Forecast →</button>
+        </div>
+      </div>
+
+      <!-- 1. UNIVERSAL FILE & FOLDER DUMP DROPZONE (VERY TOP ACTION) -->
+      <div class="card" style="margin-bottom:1.35rem; border:2px solid #86EFAC;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.9rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.15rem;">📥 1. Universal Team File &amp; Photo Dump (Drop Anything Here)</h3>
+            <p class="text-secondary" style="font-size:0.83rem; margin:0.2rem 0 0;">Accepts <strong>Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>), Word/PDFs, ZIPs, event photos, and scanned handwritten sign-in sheets or surveys</strong>. Names/emails/phones on handwritten sheets are automatically routed to the private staff registry—never exposed publicly.</p>
+          </div>
+          <span class="record-count" id="jamUploadCountBadge">0 Files Dropped</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.75rem; margin-bottom:0.85rem;">
+          <div class="form-group" style="margin:0;">
+            <label for="jam-uploader" style="font-size:0.78rem;">Who Is Uploading?</label>
+            <select id="jam-uploader" style="padding:0.5rem 0.7rem; font-size:0.86rem;">
+              <option value="UTRGV / Hub Team">UTRGV / Hub of Prosperity Team (Katy, Maria, Desi)</option>
+              <option value="Sentli Team">Sentli Center Team (Shakera &amp; Team)</option>
+              <option value="Joint Meeting Dump">Joint Meeting Dump (UTRGV + Sentli)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="jam-category" style="font-size:0.78rem;">What Kind of Files? (Optional Hint)</label>
+            <select id="jam-category" style="padding:0.5rem 0.7rem; font-size:0.86rem;">
+              <option value="Auto-Detect / Mixed Dump">Auto-Detect (Mixed Files / Folder)</option>
+              <option value="Excel / CSV Deliverables or Attendance">Excel / CSV Tracker or Attendance Sheet</option>
+              <option value="Handwritten Sign-In Sheets (Private PII)">Scanned Sign-In Sheets (Private PII → P-Codes)</option>
+              <option value="Paper / Digital Surveys">Scanned Paper or Digital Surveys</option>
+              <option value="Event / Farm Photos (Release Approved)">Event / Workshop / Farm Photos</option>
+              <option value="MALL / Market / CSA / Incubator / TA Docs">MALL, Market, CSA, Incubator, or 1-on-1 TA Logs</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label for="jam-note" style="font-size:0.78rem;">Quick Context Note (Optional — e.g., Event Name / Date)</label>
+            <input type="text" id="jam-note" placeholder="e.g., Fall Hub workshops + MALL visits + Saturday stand tallies" style="padding:0.5rem 0.75rem; font-size:0.86rem;">
+          </div>
+        </div>
+
+        <div id="jamDropzone" class="jam-dropzone">
+          <div style="font-size:2rem; line-height:1;">📂 📊 📸 📝</div>
+          <div style="font-weight:700; font-size:1.02rem; color:#14532D; margin-top:0.35rem;">Drag &amp; Drop Excel Files, Scanned Sign-Ins, Surveys, Docs, or Photos Here</div>
+          <div style="font-size:0.82rem; color:#475569; margin:0.25rem 0 0.85rem;">Drop single files, 30+ photos at once, or an entire folder — messy or handwritten is 100% okay!</div>
+          <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap;">
+            <button type="button" id="btnJamPickFiles" class="btn-submit" style="margin:0; padding:0.58rem 1.15rem; font-size:0.88rem;">📄 Choose Files to Dump</button>
+            <button type="button" id="btnJamPickFolder" class="btn-secondary" style="font-weight:700; border-color:#16A34A; color:#14532D; background:#FFFFFF;">📁 Upload Entire Folder</button>
+          </div>
+          <input type="file" id="jamFileInput" multiple style="display:none;">
+          <input type="file" id="jamFolderInput" webkitdirectory directory multiple style="display:none;">
+        </div>
+
+        <div id="jamUploadProgressWrap" class="upload-progress-box" style="display:none; margin-top:0.85rem;">
+          <div class="progress-bar-track"><div class="progress-bar-fill" id="jamUploadProgressBar" style="width:0%;"></div></div>
+          <div class="progress-status-text" id="jamUploadProgressText">Uploading...</div>
+        </div>
+
+        <!-- Live File Dump Queue & Agent Processing Status -->
+        <div style="margin-top:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.45rem;">
+            <strong style="font-size:0.88rem;">🤖 Live Dump Queue &amp; Minute-by-Minute Processing Feed</strong>
+            <span class="text-secondary" style="font-size:0.76rem;">Updates automatically on screen as each file is ingested into the dashboard</span>
+          </div>
+          <div class="table-responsive">
+            <table class="data-grid" id="jamInboxTable" style="font-size:0.81rem;">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Uploaded By</th>
+                  <th>File / Item</th>
+                  <th>Type / Size</th>
+                  <th>Context Note</th>
+                  <th>Live Status</th>
+                  <th>What Got Populated / Agent Notes</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. LIVE CONTRACT GAP & NEEDS ASSESSMENT SCOREBOARD -->
+      <div class="card" style="margin-bottom:1.35rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.12rem;">🎯 2. Contract Gap Analysis — What We Need to Close ($150K WKKF Agreement)</h3>
+            <p class="text-secondary" style="font-size:0.82rem; margin:0.2rem 0 0;">Live comparison of every contractual deliverable against what is currently logged in the database. Red &amp; amber cards are today's data-dump priorities.</p>
+          </div>
+          <span class="tag" style="background:#FEF3C7; color:#92400E; font-weight:700;">Grant Ends Aug 31, 2027 · Final Report Nov 30, 2027</span>
+        </div>
+        <div id="jamContractGapGrid" class="jam-gap-grid"></div>
+      </div>
+
+      <!-- 3. FOUR-PILLAR TEAM JAM STRATEGY: WORK PLAN, BUDGET, VOLUNTEERS/PARTNERS, & CONTRACT QUESTIONS -->
+      <div class="jam-strategy-grid">
+        <div class="card" style="padding:1.15rem 1.25rem;">
+          <h3 style="margin:0 0 0.5rem; font-size:1rem;">🛠️ A. What We Need to Work On Right Now</h3>
+          <ul style="margin-left:1.15rem; font-size:0.83rem; line-height:1.65; color:#334155;">
+            <li><strong>UTRGV Hub Catch-Up Dump (Today):</strong> Upload sign-in sheets, headcounts, ZIP codes, survey tallies, and photos for all Hub workshops &amp; Saturday farm stands since March 2026.</li>
+            <li><strong>MALL Mobile Lab (`0/80` people · `0/4` sites):</strong> Log any school/center visits already completed and lock calendar dates for all 4 Hidalgo/Cameron County sites.</li>
+            <li><strong>5 Hub Incubator Farmers (`0/5` in CRM):</strong> Name the 5 small-scale Hub plot growers today so we mint their private <code>P-codes</code> and baseline <code>FORM-08</code> profiles.</li>
+            <li><strong>Sentli Market, CSA, SNAP &amp; TA Totals:</strong> Drop Sentli's SNAP/DUFB family counts (goal: <code>30</code>), CSA cities (<code>5</code>) &amp; supplying producers (<code>8+</code>), weekly market counts (<code>40+/yr</code>, <code>500+</code> families), and 1-on-1 wholesale TA logs (<code>10</code> farmers).</li>
+            <li><strong>20+ Certified Graduates:</strong> Audit the 12 multi-session participants (<code>2+</code> sheets) + Hub regulars so they hit <code>10+ hours</code> / <code>5 sessions</code> for official UTRGV PEWD certificates by Spring 2027.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="padding:1.15rem 1.25rem;">
+          <h3 style="margin:0 0 0.5rem; font-size:1rem;">💸 B. Budget Check — Do We Need to Spend Money?</h3>
+          <ul style="margin-left:1.15rem; font-size:0.83rem; line-height:1.65; color:#334155;">
+            <li><strong>Check Burn Rate @ 53% Elapsed:</strong> Pull current UTRGV &amp; Sentli subaward ledger balances with financial signatory <strong>Suelema Gonzalez</strong> so funds don't bottleneck before Aug 2027.</li>
+            <li><strong>Bilingual &amp; Field Data Gear:</strong> Do we need wireless Spanish interpretation headsets/mics, weatherproof clipboards, bilingual banners, or printed <code>FORM-01</code>–<code>FORM-09</code> packs?</li>
+            <li><strong>Incubator &amp; SNAP Hardware:</strong> Do the 5 Hub incubator farmers need soil/compost, drip irrigation parts, shade cloth, wash-pack supplies, or an EBT/POS terminal trial for Hub SNAP exploration?</li>
+            <li><strong>2 Spring Food Festivals &amp; 4 MALL Trips:</strong> Budget chef/demo supplies, local produce buyouts from cohort farmers, trailer fuel/generator upkeep, and printed recipe/DUFB guides now before procurement cutoffs.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="padding:1.15rem 1.25rem;">
+          <h3 style="margin:0 0 0.5rem; font-size:1rem;">🤝 C. Volunteers &amp; Partner Organizations Needed?</h3>
+          <ul style="margin-left:1.15rem; font-size:0.83rem; line-height:1.65; color:#334155;">
+            <li><strong>Designate a "Clipboard &amp; Photo Captain" (Student Volunteers / Interns):</strong> Assign 1 student volunteer (Agroecology class / Vaquero Club / work-study) per event strictly to collect sign-in ZIPs, post-surveys, and 3 photos so zero events go unlogged.</li>
+            <li><strong>5 Community Centers + 4 MALL Host Partners:</strong> Pair up with <strong>ARISE, LUPE, Boys &amp; Girls Clubs, local ISDs / IDEA / Vanguard, or municipal community centers</strong>—one partnership can fulfill both MALL visits and the <em>5 Community Centers receiving TA + 1 pilot market</em> deliverables!</li>
+            <li><strong>Nutrition Incentive Partners:</strong> Bring in <strong>Sustainable Food Center (Double Up Texas)</strong>, <strong>Food Bank RGV</strong>, or <strong>WIC</strong> to co-host the <strong>April 2027 Regional Nutrition-Incentive Training</strong> and advise on Hub SNAP.</li>
+            <li><strong>UTRGV Professional Education &amp; Workforce Dev (PEWD):</strong> Confirm certificate issuance requirements and roster deadline this month.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 4. INTERACTIVE LIVE PROBING QUESTIONS & TEAM ANSWERS BOARD -->
+      <div class="card" style="border:2px solid #93C5FD;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.1rem;">💬 3. Live Probing Prompts — Help Us Close Every Missing Data Point</h3>
+            <p class="text-secondary" style="font-size:0.82rem; margin:0.2rem 0 0;">Walk through these questions in your jam session! Type any quick answers, event dates, or numbers below—the live watcher reads your notes every minute, logs the data, and posts follow-up questions right here.</p>
+          </div>
+          <span class="tag" style="background:#DBEAFE; color:#1E40AF; font-weight:700;" id="jamPromptCountBadge">Active Probes</span>
+        </div>
+
+        <div id="jamProbesList" style="margin-bottom:1rem;"></div>
+
+        <form id="jamTeamNoteForm" class="no-print" style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:12px; padding:0.95rem 1.1rem;">
+          <div style="font-weight:700; font-size:0.88rem; margin-bottom:0.5rem; color:#0F172A;">✍️ Submit Quick Meeting Answers, Decisions, or Missing Numbers to Live Agent</div>
+          <div style="display:grid; grid-template-columns:220px 1fr auto; gap:0.65rem; align-items:start;">
+            <input type="text" id="jam-note-author" placeholder="Your Name / Team (e.g., Katy, Maria, Desi)" style="padding:0.55rem 0.75rem; border:1px solid var(--border-color); border-radius:8px; font-size:0.85rem;">
+            <textarea id="jam-note-body" rows="2" required placeholder="Type any answers here (e.g., 'Undated 8-name sheet was Oct 3 Farm Tour', '5 Hub incubator farmers are...', 'MALL visited 2 schools on...', 'Hub Saturday stand averages 25 families/wk')..." style="padding:0.55rem 0.75rem; border:1px solid var(--border-color); border-radius:8px; font-size:0.85rem; font-family:inherit; resize:vertical;"></textarea>
+            <button type="submit" class="btn-submit" style="margin:0; padding:0.65rem 1.1rem; font-size:0.86rem; white-space:nowrap;">🚀 Send to Agent</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
     <!-- View 1: Checklist -->
-    <section id="checklist-view" class="view-section active">
+    <section id="checklist-view" class="view-section">
       <div class="section-header">
         <h2 class="section-title">Project Deliverables</h2>
         <p class="section-subtitle">Track the core deliverables by responsible party across the grant period.</p>
@@ -2224,6 +2408,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../shared/staff_auth.js?v=2"></script>
-  <script src="dashboard.js?v=20261211b"></script>
+  <script src="dashboard.js?v=20261214a"></script>
 </body>
 </html>

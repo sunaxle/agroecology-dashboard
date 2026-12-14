@@ -121,9 +121,12 @@
     if (updateHash && activeLink && activeLink.getAttribute('href')) {
       try { history.replaceState(null, '', activeLink.getAttribute('href')); } catch (e) {}
     }
+    const jamBanner = document.getElementById('jamGlobalBanner');
+    if (jamBanner) jamBanner.style.display = targetId === 'jam-view' ? 'none' : 'flex';
     if (targetId === 'compiled-view') updateCompiledReport();
     if (targetId === 'farmers-view' && typeof renderFarmerCrm === 'function') renderFarmerCrm();
     if (targetId === 'ta-view' && typeof renderTaPortal === 'function') renderTaPortal();
+    if (targetId === 'jam-view' && typeof renderJamContractGaps === 'function') renderJamContractGaps();
   }
   window.switchKelloggTab = switchTab;
 
@@ -1907,7 +1910,12 @@
   // Compiled Executive Report Calculations
   // ==========================================
   function updateCompiledReport() {
-    try { renderSnapDashboard(); renderAttention(); renderReport(); } catch (e) { console.warn('dashboard extras:', e); }
+    try {
+      renderSnapDashboard();
+      renderAttention();
+      renderReport();
+      if (typeof renderJamContractGaps === 'function') renderJamContractGaps();
+    } catch (e) { console.warn('dashboard extras:', e); }
     const marketSurveys = getCachedData(SURVEY_KEYS.market);
     const mallSurveys = getCachedData(SURVEY_KEYS.mall);
     const csaSurveys = getCachedData(SURVEY_KEYS.csa);
@@ -3871,6 +3879,534 @@
       try { await db.collection('staff').doc(b.getAttribute('data-id')).delete(); showToast('Access removed.', 'success'); }
       catch (err) { showToast('Could not remove (' + (err.code || 'error') + ').', 'error'); }
     });
+  }
+
+  // =========================================================
+  // PHASE 3 ENGINE: LIVE TEAM JAM SESSION, CONTRACT GAP
+  // ASSESSMENT, PROBING PROMPTS & UNIVERSAL CHUNKED FILE DUMP
+  // =========================================================
+  let jamManifestItems = getCachedData('wkkf_jam_manifests');
+
+  const DEFAULT_JAM_PROBES = [
+    {
+      code: 'P1',
+      owner: 'Sentli / Joint',
+      q: 'Undated 8-Name Sign-In Sheet: We have 1 handwritten sign-in sheet with 8 attendees (ZIPs 78542, 78596, 78577) missing an event title & date — which workshop/tour was that so we can add those 8 attendances?',
+      why: 'Unlocks +1 event & +8 verified sign-ins immediately.'
+    },
+    {
+      code: 'P2',
+      owner: 'UTRGV / Hub Team',
+      q: 'Hub of Prosperity March–Dec 2026 Events & Sign-Ins: Only 4 Hub events are currently logged (and several lack ZIP codes, survey counts, or full headcounts). Which Hub workshops, classes, tours, or Saturday farm stands have sheets, Excel trackers, or photos we can dump right now?',
+      why: 'Closes the UTRGV vs. Sentli reporting gap and Needs Attention flags.'
+    },
+    {
+      code: 'P3',
+      owner: 'UTRGV (MALL)',
+      q: 'MALL Mobile Lab Visits (0/4 Schools or Centers · 0/80 Individuals): Has the MALL trailer visited any schools, community centers, or festivals since March 1, 2026 that count here — and which 4 Hidalgo/Cameron County host sites are locked in for Spring 2027?',
+      why: 'Required UTRGV deliverable (4 sites + 80 individuals learning where/how to buy local produce).'
+    },
+    {
+      code: 'P4',
+      owner: 'UTRGV (Hub Incubator)',
+      q: '5 Hub Incubator Farmers (0/5 Profiled): Who are the 5 small-scale growers currently accessing land, water, or tools at the Hub of Prosperity? (Drop a list or type their names below — we will store names strictly in the private registry and create their P-code FORM-08 profiles!)',
+      why: 'Directly satisfies the 5 Incubator Farmers contractual milestone.'
+    },
+    {
+      code: 'P5',
+      owner: 'Sentli Center',
+      q: 'Sentli Market, SNAP/DUFB, CSA & Wholesale TA Numbers: Can we dump or type current totals for (a) families using SNAP/Double Up (goal: 30) & dollars redeemed, (b) CSA cities (goal: 5) & local supplying producers (goal: 8+), (c) weekly farmers markets held (goal: 40+/yr serving 500+ families), and (d) 1-on-1 wholesale TA farmers (goal: 10)?',
+      why: 'Turns 5 currently zeroed KPI cards green on the Compiled Report.'
+    },
+    {
+      code: 'P6',
+      owner: 'Joint / UTRGV',
+      q: '5 Community Centers TA + 1 Pilot Market + rgvagroecology.com (50+ visits) + Hub SNAP Exploration + 20 UTRGV Certificates: (1) Which 5 community centers are receiving market/nutrition TA & which 1 is piloting a market? (2) Are nutrition/agroecology guides posted on rgvagroecology.com with traffic tracking? (3) What is our timeline with UTRGV PEWD for issuing the 20+ certificates (10+ hrs) and hosting the 2 remaining Food Festivals + April Regional Training?',
+      why: 'Covers the remaining narrative & systems deliverables before Summer 2027.'
+    }
+  ];
+
+  function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function renderJamContractGaps() {
+    const grid = document.getElementById('jamContractGapGrid');
+    if (!grid) return;
+
+    const { ev, mk, ml, cs, fm, taRoll, verified, cohort } = computeGoals(GRANT_START, new Date());
+    const markets = ev.filter(r => /market/i.test(r.type || ''));
+    const fests = ev.filter(r => /festival/i.test(r.type || ''));
+    const festPpl = fests.reduce((n, r) => n + getRecordAttendeeCount(r), 0);
+    const snapFam = mk.reduce((n, x) => n + surveyQty(x), 0);
+    const snapDol = mk.reduce((n, x) => n + (parseFloat(x.amount) || 0), 0);
+    const mallPpl = ml.reduce((n, x) => n + surveyQty(x), 0);
+    const mallSites = new Set(ml.map(x => (x.location || '').trim().toLowerCase()).filter(Boolean)).size;
+    const csaCities = new Set(cs.map(x => (x.city || '').trim().toLowerCase()).filter(Boolean)).size;
+    const csaProds = farmerProfiles.filter(p => Array.isArray(p.programs) && p.programs.includes('Sentli CSA Supplier')).length;
+    const incCount = computeIncubatorFarmersCount();
+    const hubEvents = ev.filter(r => getSite(r) === 'UTRGV');
+    const sentliEvents = ev.filter(r => getSite(r) === 'Sentli');
+    const missingZipCount = ev.filter(r => {
+      const zc = r.zipCounts && typeof r.zipCounts === 'object' ? r.zipCounts : {};
+      return getRecordAttendeeCount(r) > 0 && Object.values(zc).reduce((n, v) => n + (Number(v) || 0), 0) === 0;
+    }).length;
+
+    const items = [
+      {
+        cls: mallPpl >= 80 && mallSites >= 4 ? 'gap-good' : (mallPpl > 0 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'UTRGV · MALL',
+        title: 'MALL Mobile Lab Outreach',
+        stat: `${mallSites} / 4 Sites · ${mallPpl} / 80 People`,
+        action: mallPpl === 0 ? 'URGENT DUMP: Upload any completed school/center visits & schedule 4 sites.' : 'Keep logging site sign-ins & handouts.'
+      },
+      {
+        cls: incCount >= 5 ? 'gap-good' : (incCount > 0 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'UTRGV · Hub',
+        title: 'Hub Incubator Farmers',
+        stat: `${incCount} / 5 Small-Scale Farmers`,
+        action: incCount < 5 ? 'NEEDED TODAY: Name the 5 Hub plot growers so we mint P-codes & FORM-08 profiles.' : '5+ incubator growers profiled!'
+      },
+      {
+        cls: snapFam >= 30 ? 'gap-good' : (snapFam > 0 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'Sentli · Market',
+        title: 'SNAP & Double Up Families',
+        stat: `${snapFam} / 30 Families (${money(snapDol)})`,
+        action: snapFam === 0 ? 'URGENT DUMP: Drop Sentli SNAP/DUFB market tally or monthly summary.' : 'On track — keep logging monthly totals.'
+      },
+      {
+        cls: csaCities >= 5 && csaProds >= 8 ? 'gap-good' : (csaCities > 0 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'Sentli · CSA',
+        title: 'CSA 5 Cities & 8+ Producers',
+        stat: `${csaCities} / 5 Cities · ${csaProds} / 8 Producers`,
+        action: csaCities === 0 ? 'URGENT DUMP: Drop Farm2Go CSA delivery cities, household counts & 8 supplier codes.' : 'Add remaining cities / supplying producers.'
+      },
+      {
+        cls: taRoll.uniqueFarmers >= 10 ? 'gap-good' : (taRoll.uniqueFarmers > 0 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'Sentli / Joint',
+        title: '1-on-1 Wholesale Farmer TA',
+        stat: `${taRoll.uniqueFarmers} / 10 Farmers (${taRoll.hours} hrs)`,
+        action: taRoll.uniqueFarmers < 10 ? 'NEEDED: Drop 1-on-1 farmer advising logs or enter in the new TA Hours Portal.' : '10-farmer wholesale TA goal met!'
+      },
+      {
+        cls: markets.length >= 40 ? 'gap-good' : (markets.length > 2 ? 'gap-partial' : 'gap-urgent'),
+        owner: 'Joint · Markets',
+        title: '40+ Markets/Yr & 500+ Families',
+        stat: `${markets.length} / 60 Markets Logged`,
+        action: 'Drop weekly/monthly Sentli & Hub Saturday market dates and customer counts.'
+      },
+      {
+        cls: verified >= 20 ? 'gap-good' : 'gap-partial',
+        owner: 'Joint / UTRGV PEWD',
+        title: '20+ Certified Graduates (10+ Hrs)',
+        stat: `${verified} Verified (5+ sheets) · ${cohort} Survey 3+`,
+        action: '12 people at 2+ sheets so far. Dump remaining Hub/Sentli sign-ins & align UTRGV certificate rules.'
+      },
+      {
+        cls: fests.length >= 3 && festPpl >= 100 ? 'gap-good' : 'gap-partial',
+        owner: 'Joint · Festivals',
+        title: '3 Food Festivals (100+ People)',
+        stat: `${fests.length} / 3 Festivals · ${festPpl} / 100 People`,
+        action: 'Oct 24 Fall Festival logged (33 ppl). Schedule Festivals #2 & #3 for Spring 2027 (67+ ppl).'
+      },
+      {
+        cls: missingZipCount === 0 && hubEvents.length >= 6 ? 'gap-good' : 'gap-partial',
+        owner: 'UTRGV vs. Sentli Split',
+        title: 'Logged Events & Data Quality',
+        stat: `${ev.length} Events (${sentliEvents.length} Sentli · ${hubEvents.length} Hub)`,
+        action: `${missingZipCount} events still missing ZIP codes. Drop Hub Fall workshop sign-in sheets & photos!`
+      },
+      {
+        cls: 'gap-urgent',
+        owner: 'Joint · Systems',
+        title: '5 Community Centers, Web & Regional Training',
+        stat: '5 Centers · 1 Pilot · 50 Web Visits · 1 Summit',
+        action: 'Confirm the 5 community centers, rgvagroecology.com analytics, Hub SNAP memo, & Apr 2027 Food Summit session.'
+      }
+    ];
+
+    grid.innerHTML = items.map(it => `
+      <div class="jam-gap-item ${it.cls}">
+        <div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#64748B;">${escHtml(it.owner)}</div>
+        <div style="font-weight:700; font-size:0.92rem; color:#0F172A; margin:0.12rem 0;">${escHtml(it.title)}</div>
+        <div style="font-weight:800; font-size:1.02rem; color:var(--primary-color); margin-bottom:0.25rem;">${escHtml(it.stat)}</div>
+        <div style="font-size:0.76rem; color:#475569; line-height:1.45;">${escHtml(it.action)}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderJamInboxAndProbes() {
+    const tbody = document.querySelector('#jamInboxTable tbody');
+    const probesEl = document.getElementById('jamProbesList');
+    const countBadge = document.getElementById('jamUploadCountBadge');
+    const bannerPill = document.getElementById('jamBannerQueuePill');
+
+    const uploadsAndNotes = jamManifestItems
+      .filter(x => x && (x.kind === 'jam_upload' || x.kind === 'jam_note'))
+      .sort((a, b) => (b.uploadedAtIso || '').localeCompare(a.uploadedAtIso || ''));
+
+    const dynamicPrompts = jamManifestItems
+      .filter(x => x && x.kind === 'jam_prompt' && x.active !== false)
+      .sort((a, b) => (b.uploadedAtIso || '').localeCompare(a.uploadedAtIso || ''));
+
+    const fileCount = uploadsAndNotes.filter(x => x.kind === 'jam_upload').length;
+    const noteCount = uploadsAndNotes.filter(x => x.kind === 'jam_note').length;
+    if (countBadge) countBadge.textContent = `${fileCount} File${fileCount !== 1 ? 's' : ''} · ${noteCount} Note${noteCount !== 1 ? 's' : ''}`;
+    if (bannerPill) bannerPill.textContent = `${fileCount} file${fileCount !== 1 ? 's' : ''} in dump`;
+
+    if (tbody) {
+      if (uploadsAndNotes.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-secondary); padding:1.25rem;">Inbox ready — drop your first Excel file, photo folder, PDF/Word doc, or scanned sign-in sheet above!</td></tr>`;
+      } else {
+        tbody.innerHTML = uploadsAndNotes.map(item => {
+          const dt = item.uploadedAtIso ? new Date(item.uploadedAtIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+          const st = item.status || 'queued';
+          const stBadge = st === 'processed'
+            ? `<span class="tag" style="background:#DCFCE7; color:#166534; font-weight:700;">✅ Populated</span>`
+            : st === 'processing'
+            ? `<span class="tag" style="background:#DBEAFE; color:#1E40AF; font-weight:700;">⚙️ Processing...</span>`
+            : st === 'needs_clarification'
+            ? `<span class="tag" style="background:#FEF3C7; color:#92400E; font-weight:700;">❓ Question Below</span>`
+            : `<span class="tag" style="background:#FEF9C3; color:#854D0E; font-weight:700;">⏳ Queued (~60s)</span>`;
+
+          const isNote = item.kind === 'jam_note';
+          const titleHtml = isNote
+            ? `<strong>💬 Meeting Note</strong>`
+            : `<strong>📄 ${escHtml(item.relativePath || item.fileName || 'File')}</strong>${item.sheetPreview ? `<div style="font-size:0.72rem; color:#065F46;">📊 ${escHtml(item.sheetPreview)}</div>` : ''}`;
+          const typeSize = isNote
+            ? `<span class="tag" style="font-size:0.7rem;">Team Answer</span>`
+            : `${escHtml(item.category || 'File')}<div style="font-size:0.72rem; color:var(--text-secondary);">${formatBytes(item.originalSize || item.storedSize)}</div>`;
+          const noteCol = isNote ? escHtml(item.teamNote || '') : escHtml(item.teamNote || '—');
+          const summaryCol = item.agentSummary
+            ? `<div style="color:#14532D; font-weight:600;">${escHtml(item.agentSummary)}</div>${item.agentFollowup ? `<div style="color:#1D4ED8; font-size:0.76rem; margin-top:2px;">👉 ${escHtml(item.agentFollowup)}</div>` : ''}`
+            : `<span style="color:#64748B;">Waiting for next 1-minute watcher cycle...</span>`;
+
+          return `<tr>
+            <td style="white-space:nowrap;">${escHtml(dt)}</td>
+            <td><strong>${escHtml(item.uploadedBy || 'Team')}</strong></td>
+            <td style="max-width:230px; white-space:normal;">${titleHtml}</td>
+            <td>${typeSize}</td>
+            <td style="max-width:220px; white-space:normal;">${noteCol}</td>
+            <td style="white-space:nowrap;">${stBadge}</td>
+            <td style="max-width:280px; white-space:normal;">${summaryCol}</td>
+          </tr>`;
+        }).join('');
+      }
+    }
+
+    if (probesEl) {
+      const liveHtml = dynamicPrompts.map(p => `
+        <div class="jam-probe-item agent-live">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.2rem;">
+            <span class="tag" style="background:#1D4ED8; color:#fff; font-size:0.7rem; font-weight:700;">🤖 LIVE AGENT FOLLOW-UP · ${escHtml(p.owner || 'Team')}</span>
+            <span style="font-size:0.72rem; color:#475569;">${p.uploadedAtIso ? new Date(p.uploadedAtIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+          </div>
+          <div style="font-weight:700; color:#0F172A;">${escHtml(p.question || p.teamNote || '')}</div>
+          ${p.why ? `<div style="font-size:0.77rem; color:#1E40AF; margin-top:0.15rem;">${escHtml(p.why)}</div>` : ''}
+        </div>
+      `).join('');
+
+      const baseHtml = DEFAULT_JAM_PROBES.map(p => `
+        <div class="jam-probe-item">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.18rem;">
+            <span style="font-size:0.72rem; font-weight:800; color:#1E40AF; text-transform:uppercase;">${escHtml(p.code)} · ${escHtml(p.owner)}</span>
+            <span style="font-size:0.72rem; color:#64748B;">${escHtml(p.why)}</span>
+          </div>
+          <div style="font-weight:600; color:#0F172A; line-height:1.5;">${escHtml(p.q)}</div>
+        </div>
+      `).join('');
+
+      probesEl.innerHTML = liveHtml + baseHtml;
+      const badge = document.getElementById('jamPromptCountBadge');
+      if (badge) badge.textContent = `${dynamicPrompts.length + DEFAULT_JAM_PROBES.length} Active Probes`;
+    }
+  }
+
+  // High-res scan/photo optimizer (keeps handwriting sharp at 2000px while fitting in 1 fast chunk)
+  function optimizeFileForJamDump(file) {
+    return new Promise((resolve) => {
+      const isStandardImg = file && /^image\/(jpeg|png|webp)$/i.test(file.type || '');
+      if (!isStandardImg || file.size <= 850 * 1024) {
+        return resolve(file);
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 2000;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            if (blob && blob.size < file.size) {
+              resolve(new File([blob], file.name.replace(/\.[^/.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+            } else {
+              resolve(file);
+            }
+          }, 'image/jpeg', 0.85);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        resolve(comma >= 0 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = () => reject(reader.error || new Error('File read error'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function inspectSpreadsheetPreview(file) {
+    try {
+      if (typeof XLSX === 'undefined') return '';
+      if (!/\.(xlsx|xls|csv)$/i.test(file.name || '')) return '';
+      if (file.size > 12 * 1024 * 1024) return '';
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { cellDates: true });
+      const summaries = wb.SheetNames.slice(0, 4).map(sn => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1 });
+        const nonEmpty = rows.filter(r => Array.isArray(r) && r.some(c => c !== null && c !== undefined && String(c).trim() !== '')).length;
+        return `${sn} (${nonEmpty} rows)`;
+      });
+      return `${wb.SheetNames.length} sheet${wb.SheetNames.length !== 1 ? 's' : ''}: ${summaries.join(', ')}`;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Recursive folder drag-and-drop traversal
+  async function extractFilesFromDataTransfer(dataTransfer) {
+    const out = [];
+    const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
+    const entries = items.map(it => (typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null)).filter(Boolean);
+    if (!entries.length) {
+      return Array.from(dataTransfer.files || []).map(f => ({ file: f, relPath: f.webkitRelativePath || f.name }));
+    }
+    async function walkEntry(entry, prefix) {
+      if (entry.isFile) {
+        await new Promise((res) => {
+          entry.file((f) => {
+            out.push({ file: f, relPath: prefix ? `${prefix}/${f.name}` : f.name });
+            res();
+          }, () => res());
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const readAll = async () => {
+          const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
+          if (!batch.length) return;
+          for (const child of batch) {
+            await walkEntry(child, prefix ? `${prefix}/${entry.name}` : entry.name);
+          }
+          await readAll();
+        };
+        await readAll();
+      }
+    }
+    for (const en of entries) {
+      await walkEntry(en, '');
+    }
+    return out;
+  }
+
+  async function uploadFilesToJamInbox(fileEntries) {
+    const valid = (fileEntries || []).filter(({ file }) => {
+      if (!file || !file.name) return false;
+      if (file.name === '.DS_Store' || file.name.startsWith('~$') || file.name.startsWith('._')) return false;
+      return file.size > 0;
+    });
+    if (!valid.length) {
+      showToast('No non-empty files selected.', 'warning');
+      return;
+    }
+    if (!db) {
+      showToast('Cloud connection offline — refresh page and try again.', 'error');
+      return;
+    }
+
+    const wrap = document.getElementById('jamUploadProgressWrap');
+    const bar = document.getElementById('jamUploadProgressBar');
+    const txt = document.getElementById('jamUploadProgressText');
+    const uploadedBy = document.getElementById('jam-uploader')?.value || 'UTRGV / Hub Team';
+    const category = document.getElementById('jam-category')?.value || 'Auto-Detect / Mixed Dump';
+    const teamNote = (document.getElementById('jam-note')?.value || '').trim();
+
+    if (wrap) wrap.style.display = 'block';
+    let successCount = 0;
+    const CHUNK_CHARS = 650000; // ~487 KB binary, safely under Firestore 1 MiB doc ceiling
+
+    for (let i = 0; i < valid.length; i++) {
+      const { file, relPath } = valid[i];
+      if (file.size > 35 * 1024 * 1024) {
+        showToast(`Skipped ${file.name} (>35 MB single-file limit).`, 'warning');
+        continue;
+      }
+      try {
+        if (txt) txt.textContent = `Preparing (${i + 1}/${valid.length}): ${relPath}...`;
+        const sheetPreview = await inspectSpreadsheetPreview(file);
+        const prepared = await optimizeFileForJamDump(file);
+        const b64 = await blobToBase64(prepared);
+        const totalChunks = Math.max(1, Math.ceil(b64.length / CHUNK_CHARS));
+        const uploadId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+        for (let c = 0; c < totalChunks; c += 3) {
+          const batchPromises = [];
+          for (let k = c; k < Math.min(totalChunks, c + 3); k++) {
+            const slice = b64.slice(k * CHUNK_CHARS, (k + 1) * CHUNK_CHARS);
+            const chunkDocId = `chunk_${uploadId}_${String(k).padStart(4, '0')}`;
+            batchPromises.push(
+              db.collection('form_catalog').doc(chunkDocId).set({
+                kind: 'jam_chunk',
+                uploadId,
+                index: k,
+                totalChunks,
+                data: slice
+              })
+            );
+          }
+          await Promise.all(batchPromises);
+          const fileFrac = Math.min(1, (c + 3) / totalChunks);
+          const overallPct = Math.round(((i + fileFrac) / valid.length) * 100);
+          if (bar) bar.style.width = `${overallPct}%`;
+          if (txt) txt.textContent = `Uploading (${i + 1}/${valid.length}): ${relPath} (${Math.round(fileFrac * 100)}%)...`;
+        }
+
+        const manifestPayload = {
+          isManifest: true,
+          kind: 'jam_upload',
+          uploadId,
+          fileName: file.name,
+          relativePath: relPath || file.name,
+          mimeType: prepared.type || file.type || 'application/octet-stream',
+          originalSize: file.size,
+          storedSize: prepared.size,
+          totalChunks,
+          uploadedBy,
+          category,
+          teamNote,
+          sheetPreview,
+          status: 'queued',
+          agentSummary: '',
+          agentFollowup: '',
+          uploadedAtIso: new Date().toISOString(),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        await db.collection('form_catalog').doc(`jam_${uploadId}`).set(manifestPayload);
+        if (!jamManifestItems.some(x => x.uploadId === uploadId)) {
+          jamManifestItems.unshift(manifestPayload);
+          renderJamInboxAndProbes();
+        }
+        successCount++;
+      } catch (err) {
+        console.error('Jam file dump upload error:', file.name, err);
+        showToast(`Failed uploading ${file.name}: ${err.code || err.message || 'error'}`, 'error');
+      }
+    }
+
+    if (bar) bar.style.width = '100%';
+    if (txt) txt.textContent = `✓ Uploaded ${successCount} of ${valid.length} file(s) — live agent watcher will process within ~60 seconds!`;
+    if (successCount > 0) {
+      showToast(`Dropped ${successCount} file(s) into Live Jam Inbox!`, 'success');
+    }
+    setTimeout(() => { if (wrap) wrap.style.display = 'none'; if (bar) bar.style.width = '0%'; }, 4500);
+  }
+
+  document.getElementById('btnJumpToJam')?.addEventListener('click', () => switchTab('jam-view'));
+  const jamDropzone = document.getElementById('jamDropzone');
+  const jamFileInput = document.getElementById('jamFileInput');
+  const jamFolderInput = document.getElementById('jamFolderInput');
+
+  document.getElementById('btnJamPickFiles')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamFileInput?.click();
+  });
+  document.getElementById('btnJamPickFolder')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    jamFolderInput?.click();
+  });
+  jamDropzone?.addEventListener('click', (e) => {
+    if (e.target.closest('button') || e.target.closest('input')) return;
+    jamFileInput?.click();
+  });
+  jamFileInput?.addEventListener('change', async (e) => {
+    const list = Array.from(e.target.files || []).map(f => ({ file: f, relPath: f.name }));
+    await uploadFilesToJamInbox(list);
+    jamFileInput.value = '';
+  });
+  jamFolderInput?.addEventListener('change', async (e) => {
+    const list = Array.from(e.target.files || []).map(f => ({ file: f, relPath: f.webkitRelativePath || f.name }));
+    await uploadFilesToJamInbox(list);
+    jamFolderInput.value = '';
+  });
+  jamDropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    jamDropzone.classList.add('dragover');
+  });
+  jamDropzone?.addEventListener('dragleave', () => jamDropzone.classList.remove('dragover'));
+  jamDropzone?.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    jamDropzone.classList.remove('dragover');
+    const extracted = await extractFilesFromDataTransfer(e.dataTransfer);
+    await uploadFilesToJamInbox(extracted);
+  });
+
+  document.getElementById('jamTeamNoteForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const author = (document.getElementById('jam-note-author')?.value || '').trim() || 'Meeting Team';
+    const body = (document.getElementById('jam-note-body')?.value || '').trim();
+    if (!body) return;
+    if (!db) { showToast('Offline — cannot send note right now.', 'error'); return; }
+    const noteId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const payload = {
+      isManifest: true,
+      kind: 'jam_note',
+      uploadId: noteId,
+      uploadedBy: author,
+      teamNote: body,
+      status: 'queued',
+      agentSummary: '',
+      agentFollowup: '',
+      uploadedAtIso: new Date().toISOString(),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    try {
+      await db.collection('form_catalog').doc(`note_${noteId}`).set(payload);
+      document.getElementById('jam-note-body').value = '';
+      showToast('Sent meeting note to Live Agent watcher!', 'success');
+    } catch (err) {
+      showToast('Could not send note (' + (err.code || 'error') + ').', 'error');
+    }
+  });
+
+  renderJamContractGaps();
+  renderJamInboxAndProbes();
+
+  if (db) {
+    db.collection('form_catalog').where('isManifest', '==', true).onSnapshot((snap) => {
+      const live = [];
+      snap.forEach(doc => live.push({ docId: doc.id, ...doc.data() }));
+      jamManifestItems = live;
+      setCachedData('wkkf_jam_manifests', live);
+      renderJamInboxAndProbes();
+    }, (err) => console.warn('Jam inbox listener warning:', err));
   }
 
 });

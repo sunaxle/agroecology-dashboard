@@ -1316,6 +1316,89 @@ body {
   border: 2px solid #fff;
 }
 
+/* ---- Phase 3: Live Team Jam Session, Needs Assessment & Universal File Dump ---- */
+.jam-top-banner {
+  background: linear-gradient(135deg, #064E3B 0%, #1B4332 55%, #1E3A8A 100%);
+  color: #FFFFFF;
+  border-radius: 14px;
+  padding: 0.9rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-md);
+}
+.jam-live-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4ADE80;
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25);
+  animation: pulse 1.4s infinite;
+  margin-right: 6px;
+}
+.jam-dropzone {
+  border: 2.5px dashed #16A34A;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%);
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.jam-dropzone:hover, .jam-dropzone.dragover {
+  border-color: #15803D;
+  background: #DCFCE7;
+  transform: translateY(-1px);
+}
+.jam-gap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.jam-gap-item {
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  padding: 0.75rem 0.9rem;
+  background: #FFFFFF;
+}
+.jam-gap-item.gap-urgent {
+  border-left: 4px solid #DC2626;
+  background: #FFFBFB;
+}
+.jam-gap-item.gap-partial {
+  border-left: 4px solid #D97706;
+  background: #FFFDF7;
+}
+.jam-gap-item.gap-good {
+  border-left: 4px solid #16A34A;
+  background: #F7FEE7;
+}
+.jam-strategy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.jam-probe-item {
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-left: 4px solid #2563EB;
+  border-radius: 10px;
+  padding: 0.75rem 0.95rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+.jam-probe-item.agent-live {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+  border-left-color: #1D4ED8;
+}
+
 /* ---- Viewer (funder) role: read-only ---- */
 .role-viewer .report-form-card,
 .role-viewer .survey-panel form,
