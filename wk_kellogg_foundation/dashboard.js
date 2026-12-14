@@ -134,6 +134,12 @@
     link.addEventListener('click', (e) => {
       e.preventDefault();
       switchTab(link.getAttribute('data-target'), true);
+      const scrollId = link.getAttribute('data-scroll-to');
+      if (scrollId) {
+        setTimeout(() => {
+          document.getElementById(scrollId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      }
     });
   });
 
@@ -760,30 +766,141 @@
 
   const ISSUE_LABELS = { host: 'Hosted By not confirmed', zip: 'Missing ZIP codes', eval: 'Missing evaluation counts', count: 'Missing headcount', math: "Numbers that don't add up", photo: 'No photos (tip)' };
 
-  function renderAttention() {
-    const targets = ['attentionCompiled', 'attentionReporting'].map(id => document.getElementById(id)).filter(Boolean);
-    if (!targets.length) return;
-    const groups = {};
-    reports.forEach(r => eventIssues(r).forEach(i => { (groups[i.k] = groups[i.k] || []).push({ r, text: i.t }); }));
-    const must = ['host', 'math', 'count', 'zip', 'eval'].reduce((n, k) => n + (groups[k] ? groups[k].length : 0), 0);
-    const html = (!reports.length) ? '' : `
-      <div class="card" style="margin-bottom:1.25rem; border-left:4px solid ${must ? '#F59E0B' : '#16A34A'};">
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-          <h3 style="margin:0;">🛠️ Needs Attention ${must ? `<span class="tag" style="background:#FEF3C7; color:#92400E;">${must} item${must !== 1 ? 's' : ''}</span>` : '<span class="tag" style="background:#DCFCE7; color:#166534;">All clear</span>'}</h3>
-          <span class="text-secondary" style="font-size:0.78rem;">Click an event to open its profile.</span>
-        </div>
-        ${['host', 'math', 'count', 'zip', 'eval', 'photo'].filter(k => groups[k]).map(k => `
-          <details style="margin-top:0.6rem;">
-            <summary style="cursor:pointer; font-weight:600; font-size:0.88rem;">${ISSUE_LABELS[k]} <span class="tag" style="font-size:0.7rem;">${groups[k].length}</span></summary>
-            <ul style="margin:0.4rem 0 0.2rem 1.25rem; font-size:0.82rem; line-height:1.7;">
-              ${groups[k].map(x => `<li><a href="#" class="attn-link" data-id="${escHtml(x.r.id || '')}" style="color:var(--primary-color); font-weight:600;">${escHtml(x.r.date || '')} \u00b7 ${escHtml(x.r.topic || 'Event')}</a>${k === 'math' ? ' \u2014 ' + escHtml(x.text) : ''}</li>`).join('')}
-            </ul>
-          </details>`).join('')}
-      </div>`;
-    targets.forEach(el => { el.innerHTML = html; });
+  function parseFlexibleZips(rawText) {
+    const zc = {};
+    const str = String(rawText || '').trim();
+    if (!str) return zc;
+    // Supports "78542: 6, 78539 x 3, 78501=2" as well as "78542 78542 78539"
+    const pairRe = /(\d{5})\s*(?:[:=x×]\s*(\d+))?/gi;
+    let m;
+    while ((m = pairRe.exec(str)) !== null) {
+      const zip = m[1];
+      const cnt = m[2] ? Math.max(1, parseInt(m[2], 10)) : 1;
+      zc[zip] = (zc[zip] || 0) + cnt;
+    }
+    return zc;
+  }
+  function formatZipMapForInput(zc) {
+    if (!zc || typeof zc !== 'object') return '';
+    return Object.entries(zc)
+      .filter(([, n]) => Number(n) > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([z, n]) => Number(n) > 1 ? `${z}:${n}` : z)
+      .join(', ');
   }
 
-  // ---------- Event profile pop-up ----------
+  function renderAttention() {
+    const targets = ['attentionJam', 'attentionCompiled', 'attentionReporting']
+      .map(id => ({ id, el: document.getElementById(id) }))
+      .filter(x => x.el);
+    const groups = {};
+    reports.forEach(r => eventIssues(r).forEach(i => { (groups[i.k] = groups[i.k] || []).push({ r, text: i.t }); }));
+
+    // Check zeroed program-level deliverables as well
+    const zeroDeliverables = [];
+    const mkCnt = getCachedData(SURVEY_KEYS.market).reduce((n, x) => n + surveyQty(x), 0);
+    const mlCnt = getCachedData(SURVEY_KEYS.mall).reduce((n, x) => n + surveyQty(x), 0);
+    const csCities = new Set(getCachedData(SURVEY_KEYS.csa).map(x => (x.city || '').trim().toLowerCase()).filter(Boolean)).size;
+    const incCnt = typeof computeIncubatorFarmersCount === 'function' ? computeIncubatorFarmersCount() : 0;
+    const taCnt = typeof computeKelloggTaSummary === 'function'
+      ? computeKelloggTaSummary(getCachedData(SURVEY_KEYS.farmer), taLogs).uniqueFarmers
+      : getCachedData(SURVEY_KEYS.farmer).reduce((n, x) => n + surveyQty(x), 0);
+
+    if (mkCnt === 0) zeroDeliverables.push({ label: 'SNAP / Double Up Families: 0 / 30 logged', act: 'survey-market', btn: '→ Log SNAP / Market' });
+    if (mlCnt === 0) zeroDeliverables.push({ label: 'MALL Mobile Lab Outreach: 0 / 80 people & 0 / 4 sites logged', act: 'survey-mall', btn: '→ Log MALL Visit' });
+    if (csCities === 0) zeroDeliverables.push({ label: 'CSA Distribution: 0 / 5 cities logged', act: 'survey-csa', btn: '→ Log CSA Cities' });
+    if (incCnt < 5) zeroDeliverables.push({ label: `Hub Incubator Farmers: ${incCnt} / 5 profiled in CRM`, act: 'crm-incubator', btn: '→ Add Incubator Farmer' });
+    if (taCnt === 0) zeroDeliverables.push({ label: '1-on-1 Wholesale Farmer TA: 0 / 10 farmers logged', act: 'open-ta', btn: '→ Log 1-on-1 TA' });
+
+    const must = ['count', 'math', 'host', 'eval', 'zip'].reduce((n, k) => n + (groups[k] ? groups[k].length : 0), 0);
+    const totalFlags = must + zeroDeliverables.length;
+
+    const navBadge = document.getElementById('navAttentionBadge');
+    if (navBadge) {
+      navBadge.textContent = totalFlags > 0 ? String(totalFlags) : '✓';
+      navBadge.style.background = totalFlags > 0 ? '#F59E0B' : '#16A34A';
+    }
+
+    if (!targets.length) return;
+    if (!reports.length && !zeroDeliverables.length) {
+      targets.forEach(({ el }) => { el.innerHTML = ''; });
+      return;
+    }
+
+    const buildHtml = (isTopJam) => `
+      <div class="card" style="margin-bottom:1.35rem; border:2px solid ${totalFlags ? '#F59E0B' : '#16A34A'}; border-left:6px solid ${totalFlags ? '#D97706' : '#16A34A'};">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.6rem; align-items:center; margin-bottom:0.5rem;">
+          <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:1.1rem;"><span class="jam-live-dot" style="background:${totalFlags ? '#F59E0B' : '#16A34A'};"></span>🛠️ Live Needs Attention</h3>
+            ${totalFlags
+              ? `<span class="tag" style="background:#FEF3C7; color:#92400E; font-weight:800;">${must} Event Item${must !== 1 ? 's' : ''} · ${zeroDeliverables.length} Open Deliverable${zeroDeliverables.length !== 1 ? 's' : ''}</span>`
+              : '<span class="tag" style="background:#DCFCE7; color:#166534; font-weight:800;">All clear ✓</span>'}
+          </div>
+          <div class="no-print" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+            ${groups.host && groups.host.length ? `<button type="button" class="btn-secondary btn-sm btn-confirm-all-hosts crm-write-only" style="background:#FEF3C7; border-color:#F59E0B; color:#92400E; font-weight:700;">✓ Confirm All ${groups.host.length} Assumed Hosts</button>` : ''}
+            <span class="text-secondary" style="font-size:0.78rem;">Live sync active — click <strong>⚡ Fix Now</strong> on any row to edit &amp; clear immediately.</span>
+          </div>
+        </div>
+
+        ${zeroDeliverables.length ? `
+          <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; padding:0.7rem 0.9rem; margin:0.55rem 0 0.75rem;">
+            <div style="font-size:0.76rem; font-weight:800; text-transform:uppercase; color:#92400E; margin-bottom:0.4rem;">🚨 Contractual Deliverables Needing First Data Entry / Dump (${zeroDeliverables.length})</div>
+            <div style="display:flex; flex-direction:column; gap:0.4rem;">
+              ${zeroDeliverables.map(z => `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; font-size:0.83rem;">
+                  <span style="font-weight:600; color:#78350F;">• ${escHtml(z.label)}</span>
+                  <button type="button" class="btn-secondary btn-sm btn-attn-jump no-print" data-act="${escHtml(z.act)}" style="padding:2px 9px; font-size:0.76rem; font-weight:700; background:#fff; border-color:#F59E0B; color:#92400E;">${escHtml(z.btn)}</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${['count', 'math', 'host', 'eval', 'zip', 'photo'].filter(k => groups[k]).map(k => {
+          const openAttr = (isTopJam && ['count', 'math', 'host', 'eval'].includes(k)) || (!isTopJam && ['count', 'math'].includes(k)) ? ' open' : '';
+          const badgeColors = {
+            count: ['#FEE2E2', '#991B1B'],
+            math: ['#FEE2E2', '#991B1B'],
+            host: ['#FEF3C7', '#92400E'],
+            eval: ['#FEF3C7', '#92400E'],
+            zip: ['#EFF6FF', '#1E40AF'],
+            photo: ['#F1F5F9', '#475569']
+          }[k] || ['#F1F5F9', '#334155'];
+          return `
+          <details${openAttr} style="margin-top:0.55rem; background:#F8FAFC; border:1px solid var(--border-color); border-radius:9px; padding:0.5rem 0.8rem;">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.88rem; display:flex; align-items:center; gap:0.45rem;">
+              <span>${ISSUE_LABELS[k]}</span>
+              <span class="tag" style="font-size:0.72rem; background:${badgeColors[0]}; color:${badgeColors[1]}; font-weight:800;">${groups[k].length}</span>
+            </summary>
+            <ul style="margin:0.5rem 0 0.2rem 0.2rem; list-style:none; display:flex; flex-direction:column; gap:0.35rem; font-size:0.82rem;">
+              ${groups[k].map(x => {
+                const assumedHost = getSite(x.r);
+                const hostQuickBtns = k === 'host'
+                  ? `<span class="no-print crm-write-only" style="display:inline-flex; gap:3px; margin-left:6px;">
+                      ${SITE_OPTIONS.map(opt => `<button type="button" class="btn-quick-set-host" data-id="${escHtml(x.r.id || '')}" data-site="${opt}" style="padding:1px 7px; font-size:0.72rem; border-radius:5px; cursor:pointer; border:1px solid ${opt === assumedHost ? '#16A34A' : '#CBD5E1'}; background:${opt === assumedHost ? '#DCFCE7' : '#fff'}; color:${opt === assumedHost ? '#14532D' : '#334155'}; font-weight:${opt === assumedHost ? '700' : '500'};">${opt === assumedHost ? '✓ ' + opt : opt}</button>`).join('')}
+                     </span>`
+                  : '';
+                return `<li style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; padding:0.25rem 0.35rem; border-bottom:1px dashed #E2E8F0;">
+                  <div>
+                    <a href="#" class="attn-link" data-id="${escHtml(x.r.id || '')}" style="color:var(--primary-color); font-weight:700; text-decoration:none;">${escHtml(x.r.date || '')} · ${escHtml(x.r.topic || 'Event')}</a>
+                    <span style="margin-left:6px;">${siteBadge(assumedHost, !SITE_OPTIONS.includes(x.r.site))}</span>
+                    ${k === 'math' || k === 'count' ? `<span style="color:#B91C1C; font-weight:600; margin-left:6px;">— ${escHtml(x.text)}</span>` : ''}
+                    ${hostQuickBtns}
+                  </div>
+                  <button type="button" class="btn-secondary btn-sm attn-link no-print" data-id="${escHtml(x.r.id || '')}" style="padding:2px 8px; font-size:0.74rem; font-weight:700;">⚡ Fix Now</button>
+                </li>`;
+              }).join('')}
+            </ul>
+          </details>`;
+        }).join('')}
+      </div>`;
+
+    targets.forEach(({ id, el }) => {
+      el.innerHTML = buildHtml(id === 'attentionJam');
+    });
+  }
+
+  // ---------- Event profile pop-up (with live inline Quick-Fix editor!) ----------
   function openEventProfileModal(entry) {
     const modal = document.getElementById('eventProfileModal');
     const body = document.getElementById('eventProfileBody');
@@ -797,6 +914,8 @@
     const evalRows = Object.keys(evalLabels).filter(k => Number(m[k]) > 0).map(k => `<tr><td>${evalLabels[k]}</td><td><strong>${m[k]}</strong></td></tr>`).join('');
     const zc = r && r.zipCounts ? Object.entries(r.zipCounts).sort((a, b) => b[1] - a[1]) : [];
     const issues = r ? eventIssues(r).filter(i => i.k !== 'photo') : [];
+    const canEdit = !(window.STAFF && window.STAFF.role === 'viewer') && r && r.id;
+    const curSite = r ? getSite(r) : (entry.site || 'Sentli');
     const row = (k, v) => `<div style="display:flex; gap:0.75rem; padding:0.4rem 0; border-bottom:1px solid var(--border-color);"><div style="width:130px; font-size:0.78rem; color:var(--text-secondary); font-weight:600; flex-shrink:0;">${k}</div><div style="flex:1; font-size:0.9rem;">${v}</div></div>`;
     body.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
@@ -804,19 +923,96 @@
         <div class="no-print"><button type="button" class="btn-secondary btn-sm" onclick="window.print()">\ud83d\udda8\ufe0f Print</button> <button type="button" class="btn-secondary btn-sm" id="btnCloseProfile">Close \u2715</button></div>
       </div>
       ${row('Date', escHtml(entry.date || (r && r.date) || ''))}
-      ${row('Hosted by', siteBadge(entry.site || (r ? getSite(r) : ''), r ? !SITE_OPTIONS.includes(r.site) : false))}
+      ${row('Hosted by', siteBadge(curSite, r ? !SITE_OPTIONS.includes(r.site) : false))}
       ${row('Category', escHtml(entry.category || (r && r.type) || ''))}
       ${row('Event', escHtml(entry.focus || (r && r.topic) || ''))}
       ${row('Attendees', r ? `<strong>${att}</strong> total${r.registrants ? ` \u00b7 ${r.registrants} registered` : ''}${r.attendeeType ? ` \u00b7 type ${escHtml(r.attendeeType)}` : ''}${codes.length ? `<div style="margin-top:0.4rem; display:flex; flex-wrap:wrap; gap:3px;">${codes.map(a => a.code && !a.staff ? `<a href="#" class="tag btn-open-farmer-360" data-code="${escHtml(a.code)}" title="Open 360° Longitudinal Profile" style="font-size:0.7rem; text-decoration:none; color:var(--primary-color); font-weight:700;">${escHtml(attLabel(a))}</a>` : `<span class="tag" style="font-size:0.7rem;${a.staff ? ' opacity:0.55;' : ''}">${escHtml(attLabel(a))}${a.staff ? ' (staff)' : ''}</span>`).join('')}</div>` : ''}` : escHtml(entry.participants || ''))}
       ${row('Impact', escHtml((r && r.story) || entry.details || '') || '<span style="color:#94A3B8;">No story entered yet.</span>')}
       ${evalRows ? row('Evaluation results', `<table class="data-grid" style="font-size:0.8rem;"><tbody>${evalRows}</tbody></table>`) : ''}
       ${zc.length ? row('Where they live', zc.map(([z, n]) => `<span class="tag" style="font-size:0.72rem;">${z}${ZIP_AREAS[z] ? ' ' + ZIP_AREAS[z] : ''} \u00d7${n}</span>`).join(' ')) : ''}
-      ${issues.length ? row('Needs attention', `<ul style="margin:0 0 0 1.1rem; color:#92400E; font-size:0.84rem;">${issues.map(i => `<li>${escHtml(i.t)}</li>`).join('')}</ul>`) : ''}
+      ${issues.length ? row('Needs attention', `<ul style="margin:0 0 0 1.1rem; color:#92400E; font-size:0.84rem; font-weight:600;">${issues.map(i => `<li>${escHtml(i.t)}</li>`).join('')}</ul>`) : ''}
       ${row('Photo album', photos.length ? `<div style="display:flex; flex-wrap:wrap; gap:8px;">${photos.map(u => `<img src="${escHtml(u)}" class="profile-photo" data-src="${escHtml(u)}" style="width:150px; height:110px; object-fit:cover; border-radius:8px; cursor:zoom-in; border:1px solid var(--border-color);" alt="Event photo">`).join('')}</div>` : '<span style="color:#94A3B8;">No photos attached.</span>')}
+      ${canEdit ? `
+        <form id="quickFixEventForm" class="no-print" style="margin-top:1rem; background:#FFFBEB; border:1.5px solid #F59E0B; border-radius:12px; padding:1rem 1.15rem;">
+          <div style="font-weight:800; font-size:0.9rem; color:#92400E; margin-bottom:0.65rem;">⚡ Quick-Fix Missing Data (Saves Live to Cloud)</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:0.65rem; margin-bottom:0.65rem;">
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; color:#475569;">Hosted By *</label>
+              <select id="qf-site" style="width:100%; padding:0.45rem; border:1px solid #CBD5E1; border-radius:7px; font-size:0.85rem;">
+                ${SITE_OPTIONS.map(opt => `<option value="${opt}" ${curSite === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.74rem; font-weight:700; color:#475569;">Headcount (3.1 Attendees)</label>
+              <input type="number" id="qf-att" min="0" value="${att || ''}" placeholder="e.g., 25" style="width:100%; padding:0.45rem; border:1px solid #CBD5E1; border-radius:7px; font-size:0.85rem;">
+            </div>
+            <div style="grid-column: span 2;">
+              <label style="font-size:0.74rem; font-weight:700; color:#475569;">Home ZIP Codes (e.g., <code>78542:5, 78539:3</code> or <code>78542 78539</code>)</label>
+              <input type="text" id="qf-zips" value="${escHtml(formatZipMapForInput(r.zipCounts))}" placeholder="78542:4, 78539:2, 78501:1" style="width:100%; padding:0.45rem; border:1px solid #CBD5E1; border-radius:7px; font-size:0.85rem;">
+            </div>
+          </div>
+          <div style="font-size:0.74rem; font-weight:700; color:#475569; margin-bottom:0.35rem;">Evaluation Survey Counts (leave blank if N/A)</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:0.5rem; margin-bottom:0.65rem;">
+            <div><label style="font-size:0.7rem;">Beginner (1.2.1)</label><input type="number" id="qf-beg" min="0" value="${m.beginner ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+            <div><label style="font-size:0.7rem;">Underserved (1.2.2)</label><input type="number" id="qf-und" min="0" value="${m.underserved ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+            <div><label style="font-size:0.7rem;">Regenerative (5.2)</label><input type="number" id="qf-reg" min="0" value="${m.regenerative ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+            <div><label style="font-size:0.7rem;">Nutrition (6.5)</label><input type="number" id="qf-nut" min="0" value="${m.nutrition ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+            <div><label style="font-size:0.7rem;">Sust. Ag (6.4)</label><input type="number" id="qf-sus" min="0" value="${m.sustainableAg ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+            <div><label style="font-size:0.7rem;">Gained Knowl.</label><input type="number" id="qf-kno" min="0" value="${m.gainedKnowledge ?? ''}" style="width:100%; padding:0.38rem; border:1px solid #CBD5E1; border-radius:6px; font-size:0.82rem;"></div>
+          </div>
+          <div style="margin-bottom:0.65rem;">
+            <label style="font-size:0.74rem; font-weight:700; color:#475569;">Impact Story / Notes</label>
+            <textarea id="qf-story" rows="2" style="width:100%; padding:0.45rem; border:1px solid #CBD5E1; border-radius:7px; font-size:0.83rem; font-family:inherit;">${escHtml(r.story || '')}</textarea>
+          </div>
+          <button type="submit" class="btn-submit" style="margin:0; padding:0.55rem 1.15rem; font-size:0.86rem;">💾 Save &amp; Update Needs Attention</button>
+        </form>
+      ` : ''}
     `;
     modal.classList.add('active');
     document.getElementById('btnCloseProfile').onclick = () => modal.classList.remove('active');
     body.querySelectorAll('.profile-photo').forEach(img => img.addEventListener('click', () => openLightbox(img.getAttribute('data-src'), entry.focus || '')));
+
+    const qfForm = document.getElementById('quickFixEventForm');
+    if (qfForm && r && r.id) {
+      qfForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const optNum = (id) => {
+          const v = document.getElementById(id)?.value;
+          if (v === undefined || v === null || String(v).trim() === '') return null;
+          const n = Number(v);
+          return isNaN(n) ? null : n;
+        };
+        const nextSite = document.getElementById('qf-site')?.value || curSite;
+        const nextAtt = optNum('qf-att');
+        const nextZips = parseFlexibleZips(document.getElementById('qf-zips')?.value || '');
+        const nextEval = { ...(r.evalMetrics || {}) };
+        [
+          ['beginner', 'qf-beg'], ['underserved', 'qf-und'], ['regenerative', 'qf-reg'],
+          ['nutrition', 'qf-nut'], ['sustainableAg', 'qf-sus'], ['gainedKnowledge', 'qf-kno']
+        ].forEach(([k, elId]) => {
+          const v = optNum(elId);
+          if (v !== null) nextEval[k] = v;
+        });
+        const patch = {
+          site: nextSite,
+          ...(nextAtt !== null ? { attendeeCount: nextAtt } : {}),
+          zipCounts: nextZips,
+          evalMetrics: nextEval,
+          story: (document.getElementById('qf-story')?.value || '').trim()
+        };
+        try {
+          if (db) await db.collection('wkkf_reports').doc(r.id).set(patch, { merge: true });
+          Object.assign(r, patch);
+          setCachedData('wkkf_reports', reports);
+          renderReportsGrid();
+          updateCompiledReport();
+          modal.classList.remove('active');
+          showToast(`Updated "${r.topic}" — Needs Attention refreshed!`, 'success');
+        } catch (err) {
+          showToast('Could not save (' + (err.code || 'error') + ').', 'error');
+        }
+      });
+    }
   }
 
   // ---------- SNAP / Double Up dollars dashboard ----------
@@ -2662,11 +2858,73 @@
   updateCompiledReport();
 
   // ----- Event profile / attention links / report controls -----
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const vb = e.target.closest('.btn-view-profile');
     if (vb) { const en = (window.__masterEntries || [])[Number(vb.getAttribute('data-idx'))]; if (en) openEventProfileModal(en); return; }
+
+    const qHost = e.target.closest('.btn-quick-set-host');
+    if (qHost) {
+      e.preventDefault();
+      const id = qHost.getAttribute('data-id');
+      const siteVal = qHost.getAttribute('data-site');
+      const rec = reports.find(r => r.id === id);
+      if (rec && SITE_OPTIONS.includes(siteVal)) {
+        rec.site = siteVal;
+        setCachedData('wkkf_reports', reports);
+        if (db) { try { await db.collection('wkkf_reports').doc(id).set({ site: siteVal }, { merge: true }); } catch (err) {} }
+        renderReportsGrid();
+        updateCompiledReport();
+        showToast(`Confirmed Hosted By: ${siteVal}`, 'success');
+      }
+      return;
+    }
+
+    const bulkHost = e.target.closest('.btn-confirm-all-hosts');
+    if (bulkHost) {
+      e.preventDefault();
+      const unconfirmed = reports.filter(r => r.id && !SITE_OPTIONS.includes(r.site));
+      if (!unconfirmed.length) return;
+      bulkHost.disabled = true;
+      bulkHost.textContent = 'Confirming...';
+      try {
+        for (const rec of unconfirmed) {
+          const s = getSite(rec);
+          rec.site = s;
+          if (db) await db.collection('wkkf_reports').doc(rec.id).set({ site: s }, { merge: true });
+        }
+        setCachedData('wkkf_reports', reports);
+        renderReportsGrid();
+        updateCompiledReport();
+        showToast(`Confirmed Hosted By on ${unconfirmed.length} events!`, 'success');
+      } catch (err) {
+        showToast('Could not confirm all (' + (err.code || 'error') + ').', 'error');
+      }
+      return;
+    }
+
+    const attnJump = e.target.closest('.btn-attn-jump');
+    if (attnJump) {
+      e.preventDefault();
+      const act = attnJump.getAttribute('data-act');
+      if (act === 'open-ta') {
+        switchTab('ta-view');
+      } else if (act === 'crm-incubator') {
+        switchTab('farmers-view');
+        const dr = document.getElementById('farmerIntakeDrawer');
+        if (dr) { dr.classList.add('active'); dr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        const landSel = document.getElementById('fp-land');
+        if (landSel) landSel.value = 'Hub Incubator Plot';
+      } else if (act && act.startsWith('survey-')) {
+        const sub = act.replace('survey-', '');
+        switchTab('surveys-view');
+        const tabBtn = document.querySelector(`.survey-tab[data-survey="${sub}"]`);
+        if (tabBtn) tabBtn.click();
+      }
+      return;
+    }
+
     const al = e.target.closest('.attn-link');
-    if (al) { e.preventDefault(); const rec = reports.find(r => r.id === al.getAttribute('data-id')); if (rec) openEventProfileModal({ rec, date: rec.date, site: getSite(rec), category: `Activity (${rec.type || 'Event'})`, focus: rec.topic }); }
+    if (al) { e.preventDefault(); const rec = reports.find(r => r.id === al.getAttribute('data-id')); if (rec) openEventProfileModal({ rec, date: rec.date, site: getSite(rec), category: `Activity (${rec.type || 'Event'})`, focus: rec.topic }); return; }
     if (e.target.id === 'eventProfileModal') e.target.classList.remove('active');
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('eventProfileModal')?.classList.remove('active'); });

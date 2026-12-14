@@ -35,6 +35,11 @@
           Live Jam &amp; File Dump
         </a>
       </li>
+      <li id="navNeedsAttention">
+        <a href="#attention" class="nav-link" data-target="jam-view" data-scroll-to="attentionJam" style="background:rgba(245, 158, 11, 0.18); border:1px solid rgba(251, 191, 36, 0.45); color:#FEF3C7;">
+          🛠️ Needs Attention <span id="navAttentionBadge" style="margin-left:auto; background:#F59E0B; color:#fff; font-size:0.72rem; font-weight:800; padding:1px 7px; border-radius:999px;">Live</span>
+        </a>
+      </li>
       <li>
         <a href="#checklist" class="nav-link" data-target="checklist-view">
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
@@ -162,6 +167,9 @@
           <button type="button" class="btn-secondary btn-sm" onclick="window.switchKelloggTab('report-view')" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.3);">📈 View Forecast →</button>
         </div>
       </div>
+
+      <!-- LIVE REAL-TIME NEEDS ATTENTION AUDIT & 1-CLICK QUICK FIXES -->
+      <div id="attentionJam"></div>
 
       <!-- 1. UNIVERSAL FILE & FOLDER DUMP DROPZONE (VERY TOP ACTION) -->
       <div class="card" style="margin-bottom:1.35rem; border:2px solid #86EFAC;">
@@ -2471,6 +2479,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <script src="../shared/staff_auth.js?v=2"></script>
-  <script src="dashboard.js?v=20261214b"></script>
+  <script src="dashboard.js?v=20261214c"></script>
 </body>
 </html>
