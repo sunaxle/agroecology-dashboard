@@ -426,6 +426,34 @@
       border-radius: 6px;
     }
     .back-links a:hover { background: rgba(255,255,255,0.22); }
+    .pi-input {
+      width: 100%;
+      min-width: 120px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+    }
+    .pi-textarea {
+      width: 100%;
+      min-width: 220px;
+      min-height: 54px;
+      padding: 0.4rem 0.55rem;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      resize: vertical;
+      line-height: 1.4;
+    }
+    .pi-save-hint {
+      font-size: 0.7rem;
+      color: var(--forest-mid);
+      font-weight: 700;
+      margin-top: 2px;
+      min-height: 14px;
+    }
     .draft-paper {
       background: #ffffff;
       border: 1px solid #cccccc;
@@ -1036,8 +1064,11 @@
          TAB 6: ALL SOURCED FILES & PROVENANCE LOG
          ========================================== -->
     <section id="sources-panel" class="view-panel">
-      <div class="callout">
-        <strong>🔍 Full Source Accountability:</strong> Every single number, date, objective, and finding in <strong>Live Paper Draft v4</strong> is traced directly to one of the verified files below. Raw/uncleaned drafts (e.g., 41 raw spreadsheets in <code>ECONOMICS.zip</code>, <code>UTRGV_Anup_PPT.pptx</code>, and <code>Pandey et al. 2025</code>) are strictly quarantined and <strong>not</strong> used.
+      <div class="callout" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+          <strong>🔍 Full Source Accountability &amp; Live PI Language Editor:</strong> Every number and finding in <strong>Live Paper Draft v5</strong> traces directly to one of the files below. <strong>PIs &amp; Leads:</strong> Use the three columns on the right to enter your name, mark review status, and write your own preferred language — edits auto-save live to the cloud.
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnCopyPiNotes">📋 Copy All PI Language Notes</button>
       </div>
 
       <div class="card">
@@ -1049,41 +1080,44 @@
           <span class="tag tag-green">Verified Primary</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="pi-source-table">
             <thead>
               <tr>
                 <th>Source File</th>
                 <th>Location / Origin</th>
                 <th>What We Sourced From It</th>
+                <th>PI / Lead</th>
+                <th>PI Review Status</th>
+                <th>PI Own Language / Suggested Edits</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr data-source-id="src_cover_abstract" data-default-pi="Dr. Racelis">
                 <td><strong>1. Cover Page.docx</strong> &amp; <strong>2. Abstract .docx</strong></td>
                 <td><code>usda_reports/submission_files/</code></td>
                 <td>Official title, PI/admin contacts (Dr. Racelis, Mari Perez), 4-county scope, 48-month base period, principal SHMS goal.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_project_desc" data-default-pi="Dr. Racelis">
                 <td><strong>3. Project Description FINAL.docx</strong></td>
                 <td><code>usda_reports/submission_files/</code></td>
                 <td>Verbatim 3 Grant Objectives, 5,200-acre target, BACI 40-site design, ATTRA tracked download commitment, bilingual campaign.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_assessment" data-default-pi="Dr. Racelis">
                 <td><strong>4. Assessment.docx</strong></td>
                 <td><code>usda_reports/submission_files/</code></td>
                 <td>Environmental evaluation statement &amp; private working-lands confirmation.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_budget_rev" data-default-pi="Dr. Racelis / Dahlia">
                 <td><strong>Budget Narrative_REVISED 03162021.docx</strong> &amp; <strong>Budget Table.xlsx</strong></td>
                 <td><code>usda_reports/submission_files/</code></td>
                 <td>Reconciled budget ($1,899,545 federal + $914,038 match = $2,813,583 total + $96k farmer in-kind); $222k equipment (2 grain drills $95k + METER Observatory/HYPROP $127k); $392k incentives; $128k seeds.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_nrcs_slides" data-default-pi="Desi Romero">
                 <td><strong>Caroline Sherony (FPAC-NRCS) Guidance Slides</strong> (10 photos)</td>
                 <td>NRCS Guidance Call</td>
                 <td>Strict 9-section boundaries, Section 508 Word/Adobe checks, copyright rule, farmer-incentive equipment exemption, <code>nrcscig@usda.gov</code>.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_benchmarks" data-default-pi="Desi Romero">
                 <td><strong>Colonial SWCD GreenSeeker CIG Final Report (2014, 21 pp.)</strong> &amp; <strong>Virginia Tech Managed Grazing CIG Report (Tracy 2015, 21 pp.)</strong></td>
                 <td>Approved NRCS Examples</td>
                 <td>Structural benchmarks for Cover Page Objectives, Conclusions in Summary, QA/Adaptive Management, Deliverables Verification Matrix, dual Metric/US units, transparent field realities, 2027 in-progress manuscripts footnote, and NRCS-Eyes-Only Appendix.</td>
@@ -1102,31 +1136,34 @@
           <span class="tag tag-green">100% Complete Chain</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="pi-source-table">
             <thead>
               <tr>
                 <th>Report File</th>
                 <th>Period Covered</th>
                 <th>What We Sourced From It</th>
+                <th>PI / Lead</th>
+                <th>PI Review Status</th>
+                <th>PI Own Language / Suggested Edits</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr data-source-id="src_sa_21_22" data-default-pi="Dr. Racelis / Desi">
                 <td><strong>NR213A750013G034-PE-SA2-22.pdf</strong> &amp; <strong>SA1-22.pdf</strong></td>
                 <td>May 2021 – Dec 2022</td>
                 <td>May 5, 2021 execution; 894.5 ac Yr 1; 2 grain drills purchased; Nov 2021 Field Day (33 attendees); Hispanic Farmers Conf video (121 attendees); NRCS county liaisons; Machac cattle-grazing exclosure setup.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_sa_23" data-default-pi="Dr. Racelis / Desi">
                 <td><strong>NR213A750013G034-PE-SA2-23.pdf</strong> &amp; <strong>SA1-23.pdf</strong></td>
                 <td>Jan 2023 – Dec 2023</td>
                 <td>Official EQIP Partner Table 1 (7 farms: Wilde, Johnson, Teplicek, Machac, Kim, Salinas, Kotzur); <em>The Guardian</em>, <em>The Texas Tribune</em>, <em>The Heat Will Kill You First</em>; switch to 0–30 cm composite soil sampling.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_sa_24" data-default-pi="Dr. Racelis / Desi">
                 <td><strong>CIT Semi Annual progress report Jan–Jun 2024.pdf</strong> &amp; <strong>Jul–Dec 2024.pdf</strong></td>
                 <td>Jan 2024 – Dec 2024</td>
                 <td>Machac 24 pre-grazing field assessments (&gt;75% cover, biofilms/rhizosheaths); Teplicek strip-till weed suppression &amp; zero wind erosion; Olivia Starkweather ASA 2024; career placements (Mia Martinez USDA-ARS, Carlos Garcia Patlan TAMFS, Anup Sharma CSU PhD); 19 conferences/talks.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_sa_25" data-default-pi="Qulina Rai / Desi">
                 <td><strong>CIT_Semi-Annual_Progress_Report_NR213A750013G034-PE-SA1-25updated.docx</strong></td>
                 <td>May 2025 – Nov 2025</td>
                 <td>100% core field completion; No-Cost Extension to April 15, 2026; Qulina Rai Bayesian OM% (0.45–0.65 probabilities); Kotzur animal integration; ESA 2025 (Anai Cruz), AGU 2025, <em>Ag &amp; Human Values</em> MS.</td>
@@ -1145,56 +1182,59 @@
           <span class="tag tag-blue">604 Thesis Pages + PI Vetted</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <table class="pi-source-table">
             <thead>
               <tr>
                 <th>Source File / Record</th>
                 <th>Pillar</th>
                 <th>What We Sourced From It</th>
+                <th>PI / Lead</th>
+                <th>PI Review Status</th>
+                <th>PI Own Language / Suggested Edits</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
+              <tr data-source-id="src_gautam" data-default-pi="Dr. Christoffersen">
                 <td><strong>gautam_thesis_2023.pdf</strong> (91 pp., <code>etd/1412</code>)</td>
                 <td>Hydrology</td>
                 <td>Years 1–2 soil moisture across 4 farms; rainfall recharge thresholds (0.4–1.6 in); late termination hazard; global meta-analysis.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_pilco" data-default-pi="Dr. Christoffersen">
                 <td><strong>pilco_thesis_2025.pdf</strong> (81 pp., ScholarWorks)</td>
                 <td>Hydraulics</td>
                 <td>102 field SWCCs (T10/T21 sensors); pore shifts (&alpha;/n) without 3-yr PAW gain; Hub 60- vs. 90-day severe drought (32 mm) trial.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_zapsas" data-default-pi="Dr. Soti">
                 <td><strong>zapsas_thesis_2023.pdf</strong> (83 pp., <code>etd/1413</code>)</td>
                 <td>Soil Health</td>
                 <td>WGCP 2x PLFA &amp; 3.7x AMF vs. STP; total N% drives microbes (R² 0.59–0.61); dry-year sorghum 54% head-weight drop on Farm 2.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_garcia_patlan" data-default-pi="Dr. Racelis">
                 <td><strong>garcia_patlan_thesis_2024.pdf</strong> (69 pp., <code>etd/1536</code>)</td>
                 <td>Agronomy / UAS</td>
                 <td>Dryland cotton taller &amp; +50% dry weight at Day 80; sesame lower germination; RGB+PPK drone height accuracy (r=0.90–0.94 in cotton).</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_fajemisin" data-default-pi="Dr. Kariyat / Racelis">
                 <td><strong>fajemisin_thesis_2023.pdf</strong> (162 pp. + 2 Published DOIs)</td>
                 <td>Entomology</td>
                 <td>Beneficial recruitment vs. 3-month winter fallow gap; cash-crop herbivore green bridge; FAW bioassays; yellow vane traps (68–70% capture).</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_feldman" data-default-pi="Dr. Racelis / Erwin">
                 <td><strong>feldman_thesis_2024.pdf</strong> (118 pp., ScholarWorks)</td>
                 <td>Social-Ecological</td>
                 <td>24 interviews (28 stakeholders); Midwest advice disconnect; USDA-ARS Weslaco closure; FSA crop insurance &amp; NRCS grazing termination confusion.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_christoffersen_agu" data-default-pi="Dr. Christoffersen">
                 <td><strong>Dr. Christoffersen Email + AGU_2024 &amp; AGU_2025 PDFs + AGU Eos DOI</strong></td>
                 <td>PI-Vetted Hydrology</td>
                 <td>Verbatim 4-year science conclusions (no 4-yr SWC hydraulic change); "SWC snippets" methodological advance; AGU <em>Eos</em> Dec 2024 media feature.</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_sharma_econ" data-default-pi="Dr. Liu (TXST)">
                 <td><strong>Anup Sharma (2024, TXST TDL Abstract)</strong> &amp; <strong>Year 1 Econ Summary.docx</strong></td>
                 <td>Economics *(Partial)*</td>
                 <td>Farm 1 monetized C/N gains ($776 + $1,048 Yr 1; $244 Yr 2) &amp; Year 1 $82.60/ac direct cost benchmark (held pending Dr. Liu's final 4-yr update).</td>
               </tr>
-              <tr>
+              <tr data-source-id="src_yr3_visuals" data-default-pi="NCAT / Desi">
                 <td><strong>Year 3 Summary Sheet (4 PNGs)</strong> &amp; <strong>CIT Agronomic/Photo Logs</strong></td>
                 <td>Outreach / Field</td>
                 <td>17-species RGV Cover Crop Planting Calendar, Texas State survey %, regional seed vendors, field timelines (<code>CIT_agronomic_BC.xlsx</code>).</td>
@@ -1229,6 +1269,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="../shared/staff_auth.js?v=2"></script>
-  <script src="app.js?v=20261215a"></script>
+  <script src="app.js?v=20261215b"></script>
 </body>
 </html>

@@ -537,4 +537,137 @@
       setSync(false, 'Sign-in Required');
     });
   }
+
+  // ==========================================
+  // LIVE PI LANGUAGE EDITOR ON SOURCES TABLES
+  // ==========================================
+  const PI_NOTES_DOC_ID = 'cit_source_pi_notes_v1';
+  let piNotesMap = {};
+  try {
+    piNotesMap = JSON.parse(localStorage.getItem('cit_pi_notes_v1') || '{}') || {};
+  } catch (_) { piNotesMap = {}; }
+
+  function mountPiSourceColumns() {
+    document.querySelectorAll('table.pi-source-table tbody tr[data-source-id]').forEach(tr => {
+      if (tr.dataset.piMounted === '1') return;
+      tr.dataset.piMounted = '1';
+      const sid = tr.dataset.sourceId;
+      const defPi = tr.dataset.defaultPi || '';
+
+      const tdPi = document.createElement('td');
+      const inpPi = document.createElement('input');
+      inpPi.type = 'text';
+      inpPi.className = 'pi-input';
+      inpPi.placeholder = 'PI / Lead';
+      inpPi.dataset.piField = 'pi';
+      inpPi.dataset.sourceId = sid;
+      inpPi.value = (piNotesMap[sid]?.pi !== undefined) ? piNotesMap[sid].pi : defPi;
+      tdPi.appendChild(inpPi);
+
+      const tdSt = document.createElement('td');
+      const selSt = document.createElement('select');
+      selSt.className = 'pi-input';
+      selSt.dataset.piField = 'status';
+      selSt.dataset.sourceId = sid;
+      ['Pending Review', 'Approved As-Is', 'Needs Edits', 'Exclude'].forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt;
+        o.textContent = opt;
+        selSt.appendChild(o);
+      });
+      selSt.value = piNotesMap[sid]?.status || 'Pending Review';
+      tdSt.appendChild(selSt);
+
+      const tdLang = document.createElement('td');
+      const ta = document.createElement('textarea');
+      ta.className = 'pi-textarea';
+      ta.placeholder = 'Write your own exact language, caveats, or citation edits here...';
+      ta.dataset.piField = 'language';
+      ta.dataset.sourceId = sid;
+      ta.value = piNotesMap[sid]?.language || '';
+      const hint = document.createElement('div');
+      hint.className = 'pi-save-hint';
+      hint.id = `pi_hint_${sid}`;
+      tdLang.appendChild(ta);
+      tdLang.appendChild(hint);
+
+      tr.appendChild(tdPi);
+      tr.appendChild(tdSt);
+      tr.appendChild(tdLang);
+
+      const saveRow = async () => {
+        piNotesMap[sid] = {
+          pi: inpPi.value.trim(),
+          status: selSt.value,
+          language: ta.value.trim(),
+          updatedAtIso: new Date().toISOString()
+        };
+        try { localStorage.setItem('cit_pi_notes_v1', JSON.stringify(piNotesMap)); } catch (_) {}
+        if (db) {
+          try {
+            await db.collection(COLLECTION).doc(PI_NOTES_DOC_ID).set({
+              project: PROJECT_TAG,
+              kind: 'cit_pi_notes',
+              notes: piNotesMap,
+              updatedAtIso: new Date().toISOString()
+            }, { merge: true });
+            hint.textContent = 'Saved to cloud';
+            setTimeout(() => { if (hint.textContent === 'Saved to cloud') hint.textContent = ''; }, 2500);
+          } catch (err) {
+            console.warn('PI note save error:', err);
+            hint.textContent = 'Saved locally (sign in to sync)';
+          }
+        }
+      };
+
+      inpPi.addEventListener('change', saveRow);
+      selSt.addEventListener('change', saveRow);
+      ta.addEventListener('change', saveRow);
+    });
+  }
+
+  function hydratePiSourceInputs() {
+    document.querySelectorAll('table.pi-source-table tbody tr[data-source-id]').forEach(tr => {
+      const sid = tr.dataset.sourceId;
+      const saved = piNotesMap[sid];
+      if (!saved) return;
+      const inp = tr.querySelector('[data-pi-field="pi"]');
+      const sel = tr.querySelector('[data-pi-field="status"]');
+      const ta = tr.querySelector('[data-pi-field="language"]');
+      if (inp && document.activeElement !== inp && saved.pi !== undefined) inp.value = saved.pi;
+      if (sel && document.activeElement !== sel && saved.status) sel.value = saved.status;
+      if (ta && document.activeElement !== ta && saved.language !== undefined) ta.value = saved.language;
+    });
+  }
+
+  mountPiSourceColumns();
+
+  if (db) {
+    db.collection(COLLECTION).doc(PI_NOTES_DOC_ID).onSnapshot((doc) => {
+      if (doc.exists && doc.data()?.notes) {
+        piNotesMap = doc.data().notes;
+        try { localStorage.setItem('cit_pi_notes_v1', JSON.stringify(piNotesMap)); } catch (_) {}
+        hydratePiSourceInputs();
+      }
+    }, (err) => console.warn('PI notes listener error:', err));
+  }
+
+  document.getElementById('btnCopyPiNotes')?.addEventListener('click', async () => {
+    const lines = [];
+    document.querySelectorAll('table.pi-source-table tbody tr[data-source-id]').forEach(tr => {
+      const sid = tr.dataset.sourceId;
+      const name = tr.cells[0]?.innerText?.trim() || sid;
+      const d = piNotesMap[sid];
+      if (d && (d.language || (d.status && d.status !== 'Pending Review'))) {
+        lines.push(`[${d.status || 'Pending'}] ${name} (${d.pi || 'PI'}): ${d.language || '(no custom text)'}`);
+      }
+    });
+    const out = lines.length ? lines.join('\n\n') : 'No PI language notes entered yet.';
+    try {
+      await navigator.clipboard.writeText(out);
+      showToast(lines.length ? `Copied ${lines.length} PI language note(s)!` : 'No PI notes entered yet.');
+    } catch (_) {
+      showToast('Clipboard blocked.', 'warn');
+    }
+  });
 });
