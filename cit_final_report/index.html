@@ -525,7 +525,7 @@
   <nav class="tabs-bar">
     <div class="tabs-inner">
       <button class="tab-btn active" data-tab="dump-panel">📥 Dump Bin &amp; Notes <span class="badge" id="tabDumpBadge">0</span></button>
-      <button class="tab-btn" data-tab="draft-panel">📝 Live Paper Draft <span class="badge" style="background:#dcfce7; color:#166534;">v3 Live</span></button>
+      <button class="tab-btn" data-tab="draft-panel">Live Paper Draft <span class="badge" style="background:#dcfce7; color:#166534;">v4 Live</span></button>
       <button class="tab-btn" data-tab="tracker-panel">📋 Missing Docs &amp; Language Tracker <span class="badge badge-warn" id="tabTrackerBadge">14 left</span></button>
       <button class="tab-btn" data-tab="blueprint-panel">🏛️ USDA 9-Section Blueprint &amp; 508 Rules</button>
       <button class="tab-btn" data-tab="papers-panel">📚 Papers Firewall (In Hand vs. Exclude)</button>
@@ -638,8 +638,8 @@
       <div class="card no-print" style="margin-bottom:1.15rem; background:#ffffff; border-color:#cccccc;">
         <div class="card-header" style="margin-bottom:0;">
           <div>
-            <h2 style="color:#111111;">Live Working Draft — USDA-NRCS CIG Final Technical Report (v3)</h2>
-            <p class="lead" style="color:#444444;">Plain-text, monochrome USDA format pre-populated from the original proposal, revised budget, all 6 UTRGV CIT theses, 2021–2025 semi-annual reports, and Dr. Christoffersen's 4-year summary.</p>
+            <h2 style="color:#111111;">Live Working Draft — USDA-NRCS CIG Final Technical Report (v4)</h2>
+            <p class="lead" style="color:#444444;">Plain-text, monochrome USDA format incorporating Cover Page Objectives, Conclusions in Summary, Quality Assurance &amp; Adaptive Management, Deliverables Verification Matrix, and NRCS-Eyes-Only Appendix.</p>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyDraft" style="color:#111111; border-color:#999999; background:#f5f5f5;">Copy Draft Text</button>
@@ -657,11 +657,27 @@
             <strong>Project Period:</strong> May 5, 2021 – April 15, 2026 (No-Cost Extension) &nbsp;|&nbsp; <strong>Partners:</strong> Texas State University &amp; NCAT<br />
             <strong>Award Budget:</strong> $1,899,545 Federal + $914,038 UTRGV Match = <strong>$2,813,583 Total</strong> (+ $96,000 est. farmer in-kind) &nbsp;|&nbsp; <strong>Equipment ($222k):</strong> 2 Grain Drills ($95k) + METER Soil Moisture Observatory &amp; HYPROP ($127k)
           </div>
+          <div style="margin-top:0.85rem; padding-top:0.75rem; border-top:1px solid #cccccc; font-size:0.88rem;">
+            <strong>Original Grant Objectives:</strong>
+            <ol style="margin:0.35rem 0 0 1.25rem; padding:0;">
+              <li>Assist local producers in implementing a Soil Health Management System (cover crops and reduced tillage) through technical assistance, shared equipment, seed support, and direct incentive payments.</li>
+              <li>Conduct a rigorous multi-farm assessment of cover crop impacts on soil health, plant-available soil moisture, pest and weed management, biodiversity, farm economics, and social adoption factors.</li>
+              <li>Demonstrate the link between cover crops, soil health, and farm profitability through annual on-farm field days, widely distributed technical reports, bilingual fact sheets, and multi-media outreach.</li>
+            </ol>
+          </div>
         </div>
 
         <h2>1–3. Executive Summary</h2>
         <p>Between May 2021 and April 2026, the University of Texas Rio Grande Valley (UTRGV), Texas State University, and the National Center for Appropriate Technology (NCAT) partnered with working farmers across Starr, Hidalgo, Willacy, and Cameron counties in the Lower Rio Grande Valley (RGV) to test cover crops and reduced tillage under real semi-arid, subtropical conditions. Across four core field seasons and 800–1,200 acres per year, our multidisciplinary team evaluated soil health and microbial biology, soil moisture and hydraulic behavior, cash-crop yield and drone monitoring, arthropod/pest dynamics, farm economics, and social-ecological adoption barriers.</p>
-        <p><strong>Core Conclusion:</strong> Midwestern cover-crop playbooks do not transfer directly to hot, water-limited South Texas farms. Cover crops initiated measurable soil pore-structure shifts, boosted beneficial insects during the cover season, suppressed weeds, eliminated topsoil wind erosion, and increased dryland cotton dry weight by nearly 50% in Year 1. However, measurable increases in soil water-holding capacity did not occur within 3–4 years, dryland sorghum suffered yield penalties when spring rainfall failed, and short-term economics remain tight without cost-share or <strong>cattle grazing integration</strong>.</p>
+
+        <h3>Project Conclusions in Summary</h3>
+        <ol>
+          <li><strong>Midwestern cover-crop playbooks do not transfer directly to semi-arid South Texas:</strong> Water scarcity, 85% evaporation, and soil texture differences dominate outcomes; cover crops draw down soil moisture during active growth and require timely rainfall (0.4–1.6 in) or early termination to protect cash-crop emergence.</li>
+          <li><strong>Soil hydraulic gains take more than four years:</strong> Across 4 years of paired in-situ sensor monitoring, cover crops produced no statistically significant change in soil water-holding capacity or water content across the Soil Water Characteristic (SWC) curve.</li>
+          <li><strong>Cash-crop responses vary sharply by crop and rainfall:</strong> Dryland cotton responded fastest (taller at Day 80 with nearly 50% higher total dry weight), whereas sesame had lower germination in cover-cropped beds and dryland sorghum took a 54% head-weight hit when spring rainfall failed.</li>
+          <li><strong>Short-term economics require cost-share or cattle grazing integration:</strong> Non-seed operational costs (land prep, planting, termination) averaged ~3x seed cost ($82.60/ac total in Year 1), making rotational cattle grazing and clear NRCS cost-share rules essential for dryland viability.</li>
+          <li><strong>Agency rule clarity is as critical as agronomy:</strong> Conflicting guidance on NRCS cattle grazing termination and FSA crop insurance deadlines remains a primary adoption bottleneck that Texas NRCS can directly resolve.</li>
+        </ol>
 
         <h2>4. Project Background</h2>
         <p><em>(Strict USDA Rule: Project driver only — no post-start activities.)</em></p>
@@ -676,6 +692,15 @@
           <li><strong>Soil Moisture &amp; Hydraulic Observatory:</strong> Paired METER Teros 10 (volumetric water content) and Teros 21 (matric potential) sensors with ZL6 dataloggers (15-minute intervals, synced to Zentra Cloud) were installed at 7/15/25 cm (2021–2022) and 10/30/60 cm (2023–2024) to construct in-situ soil water characteristic curves (SWCCs), supplemented by a randomized complete block termination-timing trial (weed-free fallow vs. 60-day vs. 90-day) at the UTRGV Hub of Prosperity.</li>
           <li><strong>Agronomy, Drones (UAS) &amp; Entomology:</strong> Cash crops (cotton, grain sorghum, sesame, sunflower) were assessed for germination, height, and dry biomass alongside Phantom 4 Pro+ RGB drone flights with Emlid PPK GNSS and Excess Green (ExG) canopy thresholding. Arthropod and pollinator communities were sampled using paired yellow and colorless vane traps, supplemented by field and laboratory fall armyworm (<em>Spodoptera frugiperda</em>) feeding bioassays.</li>
           <li><strong>Economic, Social &amp; Outreach Methods:</strong> Texas State University conducted an 85-study cover-crop meta-analysis, difference-in-differences soil C/N monetization, and annual IRB-approved producer interviews. UTRGV social researchers conducted semi-structured interviews and post-season follow-ups with farmers, extension/NRCS staff, landowners, and crop insurance personnel. Outreach was designed around annual on-farm field days, visual summary handouts, NCAT video storytelling, and academic/regional conferences.</li>
+        </ul>
+
+        <h3>Project Quality Assurance and Adaptive Management</h3>
+        <p>To maintain data integrity on working commercial farms without disrupting producer operations, the team applied four documented protocol refinements across Years 1–4:</p>
+        <ul>
+          <li><strong>Soil Depth Standardization:</strong> After Years 1–2 stratified sampling (0–5/5–10 cm and 0–15/15–30 cm) showed no significant depth differences in key soil health metrics, field collection was standardized to 0–30 cm composite samples for consistency across farms.</li>
+          <li><strong>In-Situ Sensor "SWC Snippets" Protocol:</strong> Because soil moisture sensors had to be removed and reinstalled before every tractor pass, hydraulic comparisons were structured around discrete wet–dry "snippets" of the Soil Water Characteristic curve rather than assuming uninterrupted multi-year placement.</li>
+          <li><strong>Farmer-Driven Species Adaptation:</strong> After Year 1 trials showed tillage radish performed marginally in July/August heat, fall seed mixes were adapted toward heat-tolerant cowpea, sunn hemp, sorghum-sudangrass, and lablab (reserving radish/triticale for cooler October windows).</li>
+          <li><strong>Grazed vs. Ungrazed Exclosure Controls:</strong> When participating farmers integrated cattle to terminate cover crops, electrified exclosure fencing was added around paired evaluation plots to preserve valid comparisons across grazed and ungrazed treatments.</li>
         </ul>
 
         <h2>6. Results and Discussion (Organized by Original Agreement Objectives)</h2>
@@ -706,6 +731,46 @@
         <h3>Objective 3: Outreach, Field Days &amp; Deliverables</h3>
         <p>Per the original agreement, outreach was designed as a bilingual multi-media campaign coordinated by UTRGV and NCAT (including annual on-farm field days, short videos, blog/newsletter/radio pieces, dual-language fact sheets, and national distribution via the <strong>ATTRA website</strong> with tracked downloads). Executed outputs include annual on-farm field days, NCAT video storytelling, a 4-page visual Year 3 Summary Sheet (with a 17-species RGV Cover Crop Planting Calendar and regional seed vendor directory), an interactive 4-year photo archive, national media coverage (<em>The Guardian</em>, <em>The Texas Tribune</em>, <em>The Heat Will Kill You First</em>), and 30+ scientific and producer presentations. <span class="gap-pill">NEED DATA: ATTRA fact-sheet download counts &amp; NCAT video/media totals</span></p>
 
+        <h3>Expected Accomplishments and Deliverables Verification</h3>
+        <div class="table-wrap" style="margin:0.75rem 0 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th style="background:#f5f5f5; color:#111111;">Contracted Commitment (Original Agreement)</th>
+                <th style="background:#f5f5f5; color:#111111;">Status</th>
+                <th style="background:#f5f5f5; color:#111111;">Verified Accomplishment</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Partner with 4–5 demonstration farms across 4 RGV counties (5,200 ac 4-yr goal)</td>
+                <td><strong>Met / Expanded</strong></td>
+                <td>7 EQIP-eligible partner operations engaged across Starr, Hidalgo, Willacy &amp; Cameron counties (894.5 ac Yr 1; 800–1,200 ac/yr; <span class="gap-pill">NEED DATA: final 4-yr cumulative acreage total</span>).</td>
+              </tr>
+              <tr>
+                <td>Procure shared grain drills &amp; Soil Moisture Observatory</td>
+                <td><strong>Accomplished</strong></td>
+                <td>2 multi-seed grain drills ($95,000) hauled across 4 counties + METER T10/T21 &amp; HYPROP observatory ($127,000) deployed across all farms.</td>
+              </tr>
+              <tr>
+                <td>Multi-year soil health, moisture, pest, economic &amp; social evaluation</td>
+                <td><strong>Accomplished</strong></td>
+                <td>100% field/lab collection completed; synthesized across 6 UTRGV M.S. theses, 2 Texas State theses, 2 published DOIs, and 4-year PI summaries.</td>
+              </tr>
+              <tr>
+                <td>Annual on-farm field days, bilingual fact sheets, NCAT videos &amp; ATTRA dissemination</td>
+                <td><strong>Accomplished</strong></td>
+                <td>Annual field days (2021–2024), Year 3 Summary Sheet, 17-species RGV Calendar, NCAT videos, 30+ conferences, and 4 national media features (<span class="gap-pill">NEED DATA: ATTRA download counts</span>).</td>
+              </tr>
+              <tr>
+                <td>Direct farmer incentive payments ($392,000 at $70/ac) &amp; semi-annual/final reporting</td>
+                <td><strong>In Closeout</strong></td>
+                <td>All 2021–2025 semi-annual reports submitted; 2025 farmer incentives disbursed; Final Technical &amp; Financial closeout in progress.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <h2>7. Outputs (Structured List)</h2>
         <ul>
           <li><strong>Graduate Theses (Direct CIT — 6 UTRGV + 2 Texas State):</strong> Gautam (2023), Zapsas (2023), Fajemisin (2023), Garcia Patlan (2024), Feldman (2024), Pilco (2025), Sharma (2024, TXST), Amin (2025, TXST).</li>
@@ -729,6 +794,7 @@
           <li><strong>Appendix B:</strong> Year 3 Visual Farmer Summary Sheet &amp; Quick-Reference Guide</li>
           <li><strong>Appendix C:</strong> Complete Directory of CIT Theses, Published DOIs &amp; Public Repository Links</li>
           <li><strong>Appendix D:</strong> Multi-Year Soil Health, Hydraulic (SWCC), Economic &amp; EQIP Producer Summary Tables (<span class="gap-pill">NEED DATA: Final Qulina/Liu tables</span>)</li>
+          <li><strong>Appendix E (For NRCS Eyes Only — Protected Proprietary Producer Information):</strong> Site-specific EQIP producer incentive ledgers, field boundary maps, and farm-level operational spreadsheets withheld from public release to protect grower privacy.</li>
         </ul>
       </article>
     </section>
