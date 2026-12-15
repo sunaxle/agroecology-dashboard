@@ -476,6 +476,17 @@
   }
 
   // Export JSON manifest
+  document.getElementById('btnCopyDraft')?.addEventListener('click', async () => {
+    const el = document.getElementById('liveDraftArticle');
+    if (!el) return;
+    try {
+      await navigator.clipboard.writeText(el.innerText);
+      showToast('Copied full Live Paper Draft to clipboard!');
+    } catch (_) {
+      showToast('Select and copy text manually (clipboard blocked).', 'warn');
+    }
+  });
+
   document.getElementById('btnExportManifest')?.addEventListener('click', () => {
     const payload = {
       exportedAt: new Date().toISOString(),

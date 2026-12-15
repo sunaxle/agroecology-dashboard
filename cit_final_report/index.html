@@ -426,6 +426,65 @@
       border-radius: 6px;
     }
     .back-links a:hover { background: rgba(255,255,255,0.22); }
+    .draft-paper {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem 2.25rem;
+      box-shadow: var(--shadow);
+      max-width: 920px;
+      margin: 0 auto 2rem;
+    }
+    .draft-paper h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      color: var(--forest);
+      font-size: 1.32rem;
+      border-bottom: 2px solid #dcfce7;
+      padding-bottom: 0.35rem;
+      margin: 1.8rem 0 0.75rem;
+    }
+    .draft-paper h2:first-of-type { margin-top: 0.5rem; }
+    .draft-paper h3 {
+      color: #166534;
+      font-size: 1rem;
+      margin: 1.15rem 0 0.4rem;
+    }
+    .draft-paper p, .draft-paper li {
+      font-size: 0.92rem;
+      color: #1f2d23;
+      line-height: 1.65;
+    }
+    .gap-pill {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px dashed #f59e0b;
+      padding: 0.08rem 0.45rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .farmer-box {
+      background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+      border: 1.5px solid #4ade80;
+      border-left: 5px solid #14532d;
+      border-radius: 10px;
+      padding: 0.95rem 1.15rem;
+      margin: 1rem 0;
+    }
+    .farmer-box strong.fb-title {
+      display: block;
+      color: #14532d;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.35rem;
+    }
+    @media print {
+      .topbar, .tabs-bar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .draft-paper { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -461,6 +520,7 @@
   <nav class="tabs-bar">
     <div class="tabs-inner">
       <button class="tab-btn active" data-tab="dump-panel">📥 Dump Bin &amp; Notes <span class="badge" id="tabDumpBadge">0</span></button>
+      <button class="tab-btn" data-tab="draft-panel">📝 Live Paper Draft <span class="badge" style="background:#dcfce7; color:#166534;">v1 Live</span></button>
       <button class="tab-btn" data-tab="tracker-panel">📋 Missing Docs &amp; Language Tracker <span class="badge badge-warn" id="tabTrackerBadge">14 left</span></button>
       <button class="tab-btn" data-tab="blueprint-panel">🏛️ USDA 9-Section Blueprint &amp; 508 Rules</button>
       <button class="tab-btn" data-tab="papers-panel">📚 Papers Firewall (In Hand vs. Exclude)</button>
@@ -567,7 +627,108 @@
     </section>
 
     <!-- ==========================================
-         TAB 2: MISSING DOCS & REQUIRED LANGUAGE TRACKER
+         TAB 2: LIVE PAPER DRAFT (USDA 9-SECTION PREVIEW)
+         ========================================== -->
+    <section id="draft-panel" class="view-panel">
+      <div class="card no-print" style="margin-bottom:1.15rem; background:#f0fdf4; border-color:#86efac;">
+        <div class="card-header" style="margin-bottom:0;">
+          <div>
+            <h2>📝 Live Working Draft — USDA-NRCS CIG Final Technical Report (v1)</h2>
+            <p class="lead">Pre-populated from all 6 UTRGV CIT theses, 2021–2025 semi-annual reports, and Texas State Economics. Yellow <span class="gap-pill">NEED DATA</span> badges show the exact blanks left to fill at 3:00 PM.</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCopyDraft">📋 Copy Draft Text</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <article class="draft-paper" id="liveDraftArticle">
+        <div style="border-bottom:3px solid #14532d; padding-bottom:1rem; margin-bottom:1.25rem;">
+          <div style="font-size:0.78rem; font-weight:800; color:#166534; text-transform:uppercase; letter-spacing:0.06em;">USDA-NRCS Conservation Innovation Grants · On-Farm Conservation Innovation Trials</div>
+          <div style="font-family:'Fraunces',Georgia,serif; font-size:1.55rem; font-weight:700; color:#0f3d21; margin:0.25rem 0;">Subtropical Soil Health Demonstration: On-Farm Trials of Cover Crops for Conservation Innovation in Arid Farms of South Texas</div>
+          <div style="font-size:0.84rem; color:#526658;">
+            <strong>Agreement:</strong> NR213A750013G034 &nbsp;|&nbsp; <strong>Grantee:</strong> University of Texas Rio Grande Valley (UTRGV) &nbsp;|&nbsp; <strong>Project Director:</strong> Dr. Alexis E. Racelis<br />
+            <strong>Project Period:</strong> May 5, 2021 – April 15, 2026 (No-Cost Extension) &nbsp;|&nbsp; <strong>Partners:</strong> Texas State University &amp; NCAT &nbsp;|&nbsp; <strong>Funding:</strong> <span class="gap-pill">NEED DATA: Confirm $2.15M federal vs. $2.81M total w/ match</span>
+          </div>
+        </div>
+
+        <h2>1–3. Executive Summary</h2>
+        <p>Between May 2021 and April 2026, the University of Texas Rio Grande Valley (UTRGV), Texas State University, and the National Center for Appropriate Technology (NCAT) partnered with working farmers across Starr, Hidalgo, Willacy, and Cameron counties in the Lower Rio Grande Valley (RGV) to test cover crops and reduced tillage under real semi-arid, subtropical conditions. Across four core field seasons and 800–1,200 acres per year, our multidisciplinary team evaluated soil health and microbial biology, soil moisture and hydraulic behavior, cash-crop yield and drone monitoring, arthropod/pest dynamics, farm economics, and social-ecological adoption barriers.</p>
+        <p><strong>Core Conclusion:</strong> Midwestern cover-crop playbooks do not transfer directly to hot, water-limited South Texas farms. Cover crops initiated measurable soil pore-structure shifts, boosted beneficial insects during the cover season, suppressed weeds, eliminated topsoil wind erosion, and increased dryland cotton dry weight by nearly 50% in Year 1. However, measurable increases in soil water-holding capacity did not occur within 3–4 years, dryland sorghum suffered yield penalties when spring rainfall failed, and short-term economics remain tight without cost-share or <strong>cattle grazing integration</strong>.</p>
+
+        <h2>4. Project Background</h2>
+        <p><em>(Strict USDA Rule: Project driver only — no post-start activities.)</em></p>
+        <p>The Lower Rio Grande Valley of deep South Texas is one of the most climate-stressed agricultural regions in the United States, averaging just 21.8 inches of erratic annual rainfall alongside an ~85% evaporation rate, persistent 15–20 mph southeast winds, and more than 90 days per year at or above 100°F. Roughly 66% of regional cropland is unirrigated (dryland), and 91.5% of the region’s 5,550 producers identify as Hispanic — making the RGV a priority landscape for historically underserved agricultural communities.</p>
+        <p>Although cover crops are widely promoted nationally to curb wind erosion and rebuild degraded soils, adoption across South Texas remained among the lowest in the country prior to this project. Following the 2012 closure of the USDA-ARS Kika de la Garza Subtropical Agricultural Research Center in Weslaco, growers lacked localized, field-scale evidence on whether cover crops deplete scarce soil moisture, how they affect dryland cash-crop yields, or whether they pencil out financially in a semi-arid subtropical climate. This project was designed to fill that regional evidence gap through farmer-led, on-farm conservation trials.</p>
+
+        <h2>5. Project Methods</h2>
+        <p><em>(Strict USDA Rule: How it got done ONLY — no results or attendance numbers.)</em></p>
+        <ul>
+          <li><strong>Participatory On-Farm Design &amp; Implementation:</strong> Beginning May 2021, the technical team partnered with EQIP-eligible commercial growers across Starr, Hidalgo, Willacy, and Cameron counties (<span class="gap-pill">NEED DECISION: Named farms vs. Farms 1–4</span>) using side-by-side split-plot designs (Cover Crop treatment vs. conventional fallow Control). UTRGV procured two shared multi-seed grain drills (July 2021 and September 2022) and hauled them across the four-county region to accommodate farmer planting windows. Farmers co-selected warm- and cool-season species (17 species trialed, centered on cowpea, sunn hemp, sorghum-sudangrass, lablab, tillage/daikon radish, and triticale) and chose termination methods matching their operations (strip-till, herbicide, or cattle grazing followed by disking, with electrified exclosure fencing on grazed evaluation plots).</li>
+          <li><strong>Soil Health &amp; Microbial Evaluation:</strong> Soil cores were collected seasonally across treatments (Year 1: 0–5 and 5–10 cm, PLFA analyzed at the University of Missouri; Year 2: 0–15 and 15–30 cm, PLFA at Ward Laboratories, Kearney, NE; transitioned to 0–30 cm composites after depth verification), paired with in-house Carbon:Nitrogen (C:N) analysis, USDA-ARS Haney tests, and multi-year Bayesian statistical modeling (<span class="gap-pill">NEED DATA: Qulina final SEM/NMDS method summary</span>).</li>
+          <li><strong>Soil Moisture &amp; Hydraulic Observatory:</strong> Paired METER Teros 10 (volumetric water content) and Teros 21 (matric potential) sensors with ZL6 dataloggers (15-minute intervals, synced to Zentra Cloud) were installed at 7/15/25 cm (2021–2022) and 10/30/60 cm (2023–2024) to construct in-situ soil water characteristic curves (SWCCs), supplemented by a randomized complete block termination-timing trial (weed-free fallow vs. 60-day vs. 90-day) at the UTRGV Hub of Prosperity.</li>
+          <li><strong>Agronomy, Drones (UAS) &amp; Entomology:</strong> Cash crops (cotton, grain sorghum, sesame, sunflower) were assessed for germination, height, and dry biomass alongside Phantom 4 Pro+ RGB drone flights with Emlid PPK GNSS and Excess Green (ExG) canopy thresholding. Arthropod and pollinator communities were sampled using paired yellow and colorless vane traps, supplemented by field and laboratory fall armyworm (<em>Spodoptera frugiperda</em>) feeding bioassays.</li>
+          <li><strong>Economic, Social &amp; Outreach Methods:</strong> Texas State University conducted an 85-study cover-crop meta-analysis, difference-in-differences soil C/N monetization, and annual IRB-approved producer interviews. UTRGV social researchers conducted semi-structured interviews and post-season follow-ups with farmers, extension/NRCS staff, landowners, and crop insurance personnel. Outreach was designed around annual on-farm field days, visual summary handouts, NCAT video storytelling, and academic/regional conferences.</li>
+        </ul>
+
+        <h2>6. Results and Discussion (Organized by Original Agreement Objectives)</h2>
+
+        <h3>Objective 1: Producer Implementation, Agronomy &amp; Cash-Crop Performance</h3>
+        <p>Core operational milestones — seed procurement, cover-crop planting, annual soil assessments, and soil moisture observatory collection — reached 100% completion across the four-year field cycle, engaging seven EQIP-eligible partner operations across Starr, Hidalgo, Willacy, and Cameron counties (expanding from 894.5 planted acres in Year 1 to 800–1,200 acres/year). In 2024 strip-till trials into sorghum residue, cowpea + lablab achieved clear weed suppression at 30–60 days and eliminated visible topsoil wind erosion during hot summer winds; at Machac Farm, 24 pre-grazing field assessments confirmed &gt;75% soil coverage, improved soil structure, and dense root biofilms/rhizosheaths branching into the subsoil.</p>
+        <p><strong>Cash-Crop Yield &amp; UAS Results</strong> (full thesis: Garcia Patlan 2024, <a href="https://scholarworks.utrgv.edu/etd/1536" target="_blank">ScholarWorks @ UTRGV</a>): Dryland <strong>cotton</strong> responded fastest — cover-cropped cotton was significantly taller at Day 80 (<em>p</em> &lt; 0.05) and produced <strong>nearly 50% more total dry weight</strong> (<em>p</em> &lt; 0.01) than control plots. Conversely, <strong>sesame</strong> showed lower germination counts in cover-cropped beds (<em>p</em> &lt; 0.05), and <strong>sorghum</strong> showed mixed outcomes: no yield loss on rain-fed Farm 1, but a <strong>54% head-weight drop</strong> on dry Farm 2 when spring rainfall failed (<em>p</em> &lt; 0.0001; Zapsas 2023, <a href="https://scholarworks.utrgv.edu/etd/1413" target="_blank">ScholarWorks @ UTRGV</a>). Budget RGB drones accurately tracked cotton height (<em>r</em> = 0.90–0.94, <em>p</em> &lt; 0.001) without pre-plant bare-soil flights, but could not predict final yield dry weight (<em>r</em> = 0.12–0.21, NS).</p>
+
+        <h3>Objective 2: Soil Health, Water, Pest, Economic &amp; Social Evaluation</h3>
+        <ul>
+          <li><strong>Soil Health &amp; Microbes</strong> (Zapsas 2023, <a href="https://scholarworks.utrgv.edu/etd/1413" target="_blank">etd/1413</a>; 2025 Bayesian synthesis): Ecoregion and soil texture strongly shaped baseline biology — coastal clay loams held <strong>~2× total microbial biomass (PLFA)</strong> and <strong>3.7× mycorrhizal fungi (AMF)</strong> compared to western fine sandy loams (<em>p</em> &lt; 0.0001), with total soil N% acting as the primary driver of microbial abundance (<em>R²</em> = 0.59–0.61). By Year 4, Bayesian posterior models indicated moderate probabilities (0.45–0.65) of Organic Matter (OM%) gains across farms, strongest on Farm 2 and highest overall on Farm 4. <span class="gap-pill">NEED DATA: Qulina final 2025–26 Bayesian/SEM figures</span></li>
+          <li><strong>Soil Moisture &amp; Hydraulic Behavior</strong> (Gautam 2023, <a href="https://scholarworks.utrgv.edu/etd/1412" target="_blank">etd/1412</a>; Pilco 2025, ScholarWorks): In Years 1–2, cover crops drew moisture during active growth primarily in clay-loam soils, but timely Valley rain (0.4–0.8 in on sandy loam; 1.2–1.6 in on clay loam) erased deficits so <strong>no significant moisture penalty persisted during cash-crop seasons</strong> (<em>p</em> = 0.091–0.965) — except where terminating 1 month late nearly caused emergence failure. Across <strong>102 field SWCCs over 3 years</strong>, cover crops initiated pore-structure shifts (higher &alpha;, <em>p</em> = 0.030–0.032; lower <em>n</em>, <em>p</em> = 0.038) <strong>without increasing plant-available water (PAW, <em>p</em> = 0.572)</strong>. Under severe drought (32 mm rain), weed-free fallow retained more moisture across 10–100 cm than vegetated plots (<em>p</em> &lt; 0.0001), and 60- vs. 90-day termination made no difference. <span class="gap-pill">NEED DATA: Christoffersen AGU 2024/2025 summary</span></li>
+          <li><strong>Entomology &amp; Pest Dynamics</strong> (Fajemisin 2023; published in <em>EM&amp;A</em> DOI <code>10.1007/s10661-023-10972-w</code> &amp; <em>Insects</em> DOI <code>10.3390/insects14020177</code>): Cover plots boosted beneficial predators (<em>P</em> = 0.0009) and suppressed herbivores during the cover phase, but the 3-month winter fallow gap broke beneficial/pollinator carryover and allowed higher cash-crop herbivore pressure (<em>P</em> &lt; 0.0001). In lab bioassays, cover-grown sorghum produced larger fall armyworm pupae (<em>p</em> &lt; 0.0001) while delaying pupation (<em>p</em> &lt; 0.0001). Yellow vane traps captured ~68% of all arthropods and ~70% of pollinators compared to clear traps.</li>
+          <li><strong>Economics &amp; Social-Ecological Adoption</strong> (Sharma 2024, <a href="https://tdl-ir.tdl.org/items/19d19ad0-c7b2-49f6-b1b2-51f8ff070c24" target="_blank">TXST TDL</a>; Feldman 2024, ScholarWorks): Monetizing soil C and N improvements on Farm 1 yielded $776.61 (C) and $1,047.64 (N) in Year 1 and $244.44 (N) in Year 2. Across 24 stakeholder interviews (28 participants), water scarcity, 3–5 year ROI lag, distrust of Midwestern advice, and <strong>conflicting agency guidance on FSA crop insurance and NRCS grazing termination rules</strong> were the primary adoption bottlenecks — while cost-share, peer field days, and <strong>rotational cattle grazing integration</strong> were the strongest unlocks. <span class="gap-pill">NEED DATA: Bonny Amin 2025 + Dr. Liu 2025 exit interviews</span></li>
+        </ul>
+
+        <div class="farmer-box">
+          <strong class="fb-title">🚜 How South Texas Farmers Can Use This Information RIGHT NOW</strong>
+          <ul style="margin:0.25rem 0 0 1.15rem;">
+            <li><strong>Manage by rainfall, not calendar dates:</strong> Terminate cover crops early enough to leave a recharge window (0.5–1.5 in rain) before planting cash crops — waiting an extra month risks seedbed failure, especially for small seeds like sesame.</li>
+            <li><strong>Match mixes to your soil &amp; cash crop:</strong> Dryland cotton showed the fastest biomass/yield return (+50% dry weight); pair shallow-rooted summer legumes (Iron &amp; Clay cowpea, sunn hemp) with deep-rooted cash crops (sorghum, sunflower) and avoid high-C:N tie-up right before planting.</li>
+            <li><strong>Break the pest "green bridge" &amp; scout early:</strong> Terminate several weeks before spring planting and scout early in healthier cover-cropped stands.</li>
+            <li><strong>Turn cover crops into immediate revenue with cattle:</strong> Integrating rotational grazing offsets seed/fuel costs right away — confirm NRCS contract termination rules before grazing.</li>
+            <li><strong>Think past Year 3 for water-holding gains:</strong> Soil pores begin opening within 3 years, so plan for a 5–7+ year soil-health horizon rather than expecting instant drought-proofing.</li>
+          </ul>
+        </div>
+
+        <h3>Objective 3: Outreach, Field Days &amp; Deliverables</h3>
+        <p>All core outreach deliverables were executed through annual on-farm field days, NCAT video storytelling, a 4-page visual Year 3 Summary Sheet (with a 17-species RGV Cover Crop Planting Calendar and regional seed vendor directory), an interactive 4-year photo archive, and 30+ scientific and producer presentations. Regional spillover interest led neighboring dryland growers and ranchers to inquire about Iron &amp; Clay cowpea + cattle grazing termination, while honest dryland moisture data provided high-value cost-avoidance guidance.</p>
+
+        <h2>7. Outputs (Structured List)</h2>
+        <ul>
+          <li><strong>Graduate Theses (Direct CIT — 6 UTRGV + 2 Texas State):</strong> Gautam (2023), Zapsas (2023), Fajemisin (2023), Garcia Patlan (2024), Feldman (2024), Pilco (2025), Sharma (2024, TXST), Amin (2025, TXST).</li>
+          <li><strong>Peer-Reviewed Papers &amp; Submissions:</strong> Fajemisin et al. (2023, <em>EM&amp;A</em>, DOI <code>10.1007/s10661-023-10972-w</code>); Fajemisin et al. (2023, <em>Insects</em>, DOI <code>10.3390/insects14020177</code>); Feldman et al. (submitted Oct 2025, <em>Agriculture and Human Values</em>).</li>
+          <li><strong>National &amp; Regional Media (Recommended for <code>nrcscig@usda.gov</code>):</strong> <em>The Guardian</em> (May 29, 2023, Nina Lakhani); <em>The Texas Tribune</em> (2023, Jeff Goodell); <em>The Heat Will Kill You First</em> (2023, Jeff Goodell, NYT Bestseller).</li>
+          <li><strong>Field Days &amp; Producer Events:</strong> Nov 12, 2021 Field Day (<strong>33 attendees</strong>); 4th Texas Hispanic Farmers &amp; Ranchers Conf SARA/NCAT Video (<strong>121 attendees</strong>); Sept 7–8, 2022 NRCS Soil Health Field Day (with Willie Durham &amp; Dennis Brazena); April 2023 Annual Field Day (<span class="gap-pill">NEED DATA: exact headcount</span>); 2024 Field Day (<span class="gap-pill">NEED DATA: exact headcount</span>); NCAT Video/Web Analytics (<span class="gap-pill">NEED DATA: views &amp; clicks</span>).</li>
+          <li><strong>Conferences &amp; Invited Talks (30+):</strong> TOFGA (2022, 2023, 2024), SAES (2022, 2023, 2024), MANRRS (2022, 2023), ESA (2022, 2025), ASA/CSSA/SSSA (2023, 2024), SWCS 79th International (2024), AFHVS/ASFS (2024), TRACS (2024), AGU (2024, 2025), plus 5 invited PI talks (UC Santa Cruz, Cal Poly SLO, Western Washington, Food First, UVM).</li>
+          <li><strong>Workforce &amp; Career Placements:</strong> 12+ graduate researchers &amp; 4 Ag Specialists trained; verified placements include Mia Martinez (USDA-ARS CGAHR, Manhattan, KS), Carlos Garcia Patlan (Texas A&amp;M Forest Service, RGV), and Anup Sharma (Ph.D., Colorado State University).</li>
+        </ul>
+
+        <h2>8. Project Impacts (Conservation &amp; NRCS Practice Value)</h2>
+        <ul>
+          <li><strong>Actionable Updates for NRCS Tech Notes &amp; Payment Schedules:</strong> Our 5-year dataset provides direct empirical justification for Texas NRCS to (1) issue clear, unified guidance approving and defining <strong>cattle grazing as a cover-crop termination method</strong> in semi-arid South Texas, (2) align EQIP/CIG cover-crop planting and termination windows with erratic RGV rainfall rather than temperate calendar dates, and (3) coordinate messaging with FSA/crop insurance offices to eliminate farmer confusion.</li>
+          <li><strong>Regional Conservation &amp; Cost-Avoidance Impact:</strong> By pairing working-farm demonstrations with honest moisture trade-off data, the project prevented costly dryland trial failures while catalyzing peer-to-peer adoption of strip-till cowpea mixes and livestock-integrated cover cropping across water-limited South Texas acreage.</li>
+          <li><strong>Long-Term Soil Trajectory:</strong> Early pore-structure shifts (&alpha;/<em>n</em>) and cumulative OM enrichment establish the first multi-year subtropical baseline for 5–7+ year soil carbon and infiltration planning in the Lower Rio Grande Valley.</li>
+        </ul>
+
+        <h2>9. Appendices (Table of Contents)</h2>
+        <ul>
+          <li><strong>Appendix A:</strong> 17-Species RGV Cover Crop Planting Calendar &amp; Regional Seed Vendor Directory</li>
+          <li><strong>Appendix B:</strong> Year 3 Visual Farmer Summary Sheet &amp; Quick-Reference Guide</li>
+          <li><strong>Appendix C:</strong> Complete Directory of CIT Theses, Published DOIs &amp; Public Repository Links</li>
+          <li><strong>Appendix D:</strong> Multi-Year Soil Health, Hydraulic (SWCC), Economic &amp; EQIP Producer Summary Tables (<span class="gap-pill">NEED DATA: Final Qulina/Liu tables</span>)</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: MISSING DOCS & REQUIRED LANGUAGE TRACKER
          ========================================== -->
     <section id="tracker-panel" class="view-panel">
       <div class="callout callout-warn">
