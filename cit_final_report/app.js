@@ -21,16 +21,16 @@
 
   const DEFAULT_DOCS = [
     { id: 'doc_template', title: 'Official NRCS Final Technical Report Word Template (.docx)', meta: 'Needed for Sections 1–3 boilerplate & official layout (ask Dr. Racelis / NRCS technical contact).' },
-    { id: 'doc_noa_budget', title: 'Notice of Award (NOA) & Final Financial Report Totals', meta: 'Reconcile $2,150,000 federal vs. $2,813,854 total value with match & confirm final EQIP totals.' },
+    { id: 'doc_noa_budget', title: 'Final Financial Spend Report (Budget Reconciled: $1,899,545 Fed + $914,038 Match)', meta: 'Original budget reconciled from 03/16/2021 Revised Budget Narrative; still need final actual-spend & cumulative EQIP totals from Dahlia/Mari Perez.' },
     { id: 'doc_txst_pdfs', title: 'Texas State Economics PDFs (Anup Sharma 2024, Bonny Amin 2025, Pravti + Dr. Liu 2025 Interviews)', meta: 'Full PDFs + 4-farm exit interview summary from Dr. Xiangping Liu.' },
     { id: 'doc_qulina_final', title: 'Qulina Rai Final 2025–2026 Synthesis Outputs', meta: '4-year Bayesian Organic Matter figures, SEM/NMDS outputs, and final Ward Labs tables.' },
     { id: 'doc_agu_esa', title: 'AGU 2024/2025, ESA 2025 & ASA 2024 Slides/Abstracts', meta: 'Christoffersen/Pilco AGU, Anai Cruz ESA 2025, Olivia Starkweather ASA 2024.' },
     { id: 'doc_feldman_ms', title: 'Mackenzie Feldman et al. (Oct 2025) Manuscript & Status', meta: 'Agriculture and Human Values submission PDF & publication status.' },
-    { id: 'doc_equip_disp', title: 'Equipment Disposition Inventory List', meta: 'Confirm closeout status for both UTRGV Seed Drills (2021 & 2022) + METER T10/T21 sensors/loggers.' }
+    { id: 'doc_equip_disp', title: 'Equipment Disposition Sign-Off ($222k Identified: 2 Grain Drills $95k + METER Observatory/HYPROP $127k)', meta: 'Exact items pulled from Revised Budget Narrative; confirm closeout disposition status with UTRGV OSP.' }
   ];
 
   const DEFAULT_LANG = [
-    { id: 'lang_sec7_counts', title: 'Exact Section 7 Outputs Counts (Attendance, Clicks, Views, Circulation)', meta: 'April 2023 & 2024 Field Day headcounts, NCAT video views, website clicks, handout print/download totals.' },
+    { id: 'lang_sec7_counts', title: 'Exact Section 7 Outputs Counts (ATTRA Downloads, Field Days, NCAT Videos, Radio/Blogs)', meta: 'Original proposal promised tracked ATTRA fact-sheet downloads + NCAT media/video views + April 2023 & 2024 Field Day headcounts.' },
     { id: 'lang_farm_names', title: 'Farm Naming vs. Anonymization Decision', meta: 'Confirm whether Hunter Wilde, Travis Johnson, Craig Teplicek, Frank Machac, Joseph Kim, Fausto Salinas, Darren Kotzur are named or anonymized ("Farms 1–4").' },
     { id: 'lang_usda_boiler', title: 'Mandatory USDA Funding Acknowledgment & Non-Discrimination Boilerplate', meta: 'Exact verbatim statement from the official NRCS template/NOA.' },
     { id: 'lang_equip_exempt', title: 'Farmer-Incentive Equipment Exemption Language', meta: 'Confirm wording noting equipment paid via farmer incentive payments is exempt from disposition.' },
