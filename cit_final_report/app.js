@@ -24,7 +24,7 @@
     { id: 'doc_noa_budget', title: 'Final Financial Spend Report (Budget Reconciled: $1,899,545 Fed + $914,038 Match)', meta: 'Original budget reconciled from 03/16/2021 Revised Budget Narrative; still need final actual-spend & cumulative EQIP totals from Dahlia/Mari Perez.' },
     { id: 'doc_txst_pdfs', title: 'Texas State Economics PDFs (Anup Sharma 2024, Bonny Amin 2025, Pravti + Dr. Liu 2025 Interviews)', meta: 'Full PDFs + 4-farm exit interview summary from Dr. Xiangping Liu.' },
     { id: 'doc_qulina_final', title: 'Qulina Rai Final 2025–2026 Synthesis Outputs', meta: '4-year Bayesian Organic Matter figures, SEM/NMDS outputs, and final Ward Labs tables.' },
-    { id: 'doc_agu_esa', title: 'AGU 2024/2025, ESA 2025 & ASA 2024 Slides/Abstracts', meta: 'Christoffersen/Pilco AGU, Anai Cruz ESA 2025, Olivia Starkweather ASA 2024.' },
+    { id: 'doc_agu_esa', title: 'ESA 2025 (Anai Cruz) & ASA 2024 (Olivia Starkweather) Slides/Abstracts — [✅ AGU 2024 & 2025 Received from Brad!]', meta: 'Dr. Christoffersen AGU 2024/2025 abstracts, 4-yr summary & AGU Eos DOI received and folded into Live Draft v3; still need ESA 2025 & ASA 2024 from Dr. Soti.' },
     { id: 'doc_feldman_ms', title: 'Mackenzie Feldman et al. (Oct 2025) Manuscript & Status', meta: 'Agriculture and Human Values submission PDF & publication status.' },
     { id: 'doc_equip_disp', title: 'Equipment Disposition Sign-Off ($222k Identified: 2 Grain Drills $95k + METER Observatory/HYPROP $127k)', meta: 'Exact items pulled from Revised Budget Narrative; confirm closeout disposition status with UTRGV OSP.' }
   ];
