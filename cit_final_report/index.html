@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIT Final Technical Report War Room &amp; Dump Bin | NR213A750013G034</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8f5;
+      --surface: #ffffff;
+      --surface-soft: #f0f5ef;
+      --ink: #16241b;
+      --muted: #526658;
+      --border: #d7e2d9;
+      --forest: #14532d;
+      --forest-mid: #166534;
+      --forest-bright: #22c55e;
+      --gold: #b45309;
+      --gold-bg: #fef3c7;
+      --red: #991b1b;
+      --red-bg: #fee2e2;
+      --blue: #1e40af;
+      --blue-bg: #dbeafe;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(20, 83, 45, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: linear-gradient(135deg, #0f3d21 0%, #14532d 55%, #1d6438 100%);
+      color: #fff;
+      padding: 1.25rem 1.5rem 1.4rem;
+      border-bottom: 3px solid #4ade80;
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .eyebrow {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #a7f3d0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #4ade80;
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+    }
+    h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      margin: 0.25rem 0 0.3rem;
+      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #dcfce7;
+      max-width: 760px;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .sync-pill.error { background: rgba(220, 38, 38, 0.35); border-color: #fca5a5; }
+    .progress-strip {
+      margin-top: 1rem;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .progress-bar-wrap {
+      flex: 1;
+      min-width: 200px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4ade80, #a3e635);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    .progress-label { font-size: 0.82rem; font-weight: 700; color: #ecfdf5; white-space: nowrap; }
+
+    .tabs-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .tabs-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.55rem 1.25rem;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--surface-soft); color: var(--forest); }
+    .tab-btn.active {
+      background: var(--forest);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(20, 83, 45, 0.2);
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.08);
+    }
+    .tab-btn.active .badge { background: rgba(255,255,255,0.22); color: #fff; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+
+    .container {
+      max-width: 1200px;
+      margin: 1.5rem auto 4rem;
+      padding: 0 1.25rem;
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      color: var(--forest);
+    }
+    .card p.lead {
+      margin: 0.25rem 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.15rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 0.58rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--ink);
+      background: #fff;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--forest-mid);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+    }
+
+    .dropzone {
+      border: 2.5px dashed #4ade80;
+      background: linear-gradient(180deg, #f0fdf4 0%, #f7fee7 100%);
+      border-radius: 14px;
+      padding: 2rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      margin-top: 0.9rem;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--forest);
+      background: #dcfce7;
+      transform: translateY(-1px);
+    }
+    .dropzone-icon { font-size: 2.1rem; margin-bottom: 0.35rem; }
+    .dropzone-title { font-weight: 800; font-size: 1.02rem; color: var(--forest); }
+    .dropzone-sub { font-size: 0.83rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--forest); color: #fff; }
+    .btn-primary:hover { background: var(--forest-mid); }
+    .btn-secondary { background: var(--surface-soft); color: var(--forest); border-color: var(--border); }
+    .btn-secondary:hover { background: #e2ede4; }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.76rem; }
+    .btn-danger { background: #fef2f2; color: var(--red); border-color: #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .upload-progress {
+      display: none;
+      margin-top: 0.9rem;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+    }
+    .upload-bar-bg {
+      height: 9px;
+      background: #dcfce7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.4rem;
+    }
+    .upload-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--forest-mid);
+      transition: width 0.2s ease;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      background: var(--surface-soft);
+      color: var(--forest);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 2px solid var(--border);
+    }
+    td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    .table-wrap { overflow-x: auto; }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+    }
+    .tag-green { background: #dcfce7; color: #166534; }
+    .tag-gold { background: var(--gold-bg); color: var(--gold); }
+    .tag-blue { background: var(--blue-bg); color: var(--blue); }
+    .tag-red { background: var(--red-bg); color: var(--red); }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 0.6rem;
+      background: #fff;
+      transition: background 0.15s ease;
+    }
+    .checklist-item.done {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .checklist-item.done .chk-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .checklist-item input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--forest);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chk-title { font-weight: 700; font-size: 0.9rem; color: var(--ink); }
+    .chk-meta { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .callout {
+      border-left: 4px solid var(--forest);
+      background: var(--surface-soft);
+      padding: 0.85rem 1rem;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .callout-warn {
+      border-left-color: #d97706;
+      background: #fffbeb;
+    }
+    .callout-red {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .toast {
+      background: #14532d;
+      color: #fff;
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .toast.warn { background: #b45309; }
+    .toast.error { background: #991b1b; }
+
+    .quick-note-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+    .quick-note-row input { flex: 1; min-width: 240px; }
+
+    .back-links {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.65rem;
+    }
+    .back-links a {
+      color: #dcfce7;
+      text-decoration: none;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(255,255,255,0.12);
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+    }
+    .back-links a:hover { background: rgba(255,255,255,0.22); }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="back-links">
+        <a href="../command_center/dashboard.html">← Master Command Center</a>
+        <a href="../index.html">← Agroecology Portal</a>
+      </div>
+      <div class="topbar-row">
+        <div>
+          <div class="eyebrow"><span class="live-dot"></span>USDA-NRCS CIG On-Farm Trials · Agreement NR213A750013G034</div>
+          <h1>CIT Final Technical Report War Room &amp; Dump Bin</h1>
+          <p class="subtitle">Subtropical Soil Health Demonstration (UTRGV · Texas State · NCAT · 2021–April 15, 2026). Drop school-folder PDFs, Word docs, spreadsheets, photos, or quick notes from any computer — live-synced with your missing-items tracker.</p>
+        </div>
+        <div class="sync-pill" id="syncPill">
+          <span class="live-dot"></span>
+          <span id="syncText">Connecting to Cloud...</span>
+        </div>
+      </div>
+
+      <div class="progress-strip">
+        <div class="progress-label" id="overallProgressLabel">Hunt Checklist: 0 / 14 Resolved</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="overallProgressFill"></div>
+        </div>
+        <div class="progress-label" id="dumpCountPill">0 Files · 0 Notes</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar">
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="dump-panel">📥 Dump Bin &amp; Notes <span class="badge" id="tabDumpBadge">0</span></button>
+      <button class="tab-btn" data-tab="tracker-panel">📋 Missing Docs &amp; Language Tracker <span class="badge badge-warn" id="tabTrackerBadge">14 left</span></button>
+      <button class="tab-btn" data-tab="blueprint-panel">🏛️ USDA 9-Section Blueprint &amp; 508 Rules</button>
+      <button class="tab-btn" data-tab="papers-panel">📚 Papers Firewall (In Hand vs. Exclude)</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==========================================
+         TAB 1: UNIVERSAL DUMP BIN & QUICK NOTES
+         ========================================== -->
+    <section id="dump-panel" class="view-panel active">
+      <div class="card" style="border: 2px solid #86efac;">
+        <div class="card-header">
+          <div>
+            <h2>📥 Universal CIT School-Folder Dump Bin</h2>
+            <p class="lead">On your school computer? Drag &amp; drop anything you find here — <strong>PDFs, Word templates (`.docx`), Excel sheets, PowerPoints, ZIPs, or field photos</strong> (up to 120 MB per file). Everything syncs immediately to Firebase so Antigravity can pull and fold it straight into the Final Report.</p>
+          </div>
+          <span class="tag tag-green" id="queueSummaryTag">Ready for Upload</span>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="uploaderSelect">Who Is Dropping This?</label>
+            <select id="uploaderSelect">
+              <option value="Desi Romero">Desi Romero</option>
+              <option value="Qulina Rai">Qulina Rai (Research Associate)</option>
+              <option value="Dr. Alexis Racelis">Dr. Alexis Racelis</option>
+              <option value="Dr. Bradley Christoffersen">Dr. Bradley Christoffersen</option>
+              <option value="Dr. Xiangping Liu (TXST)">Dr. Xiangping Liu (Texas State)</option>
+              <option value="Dr. Pushpa Soti">Dr. Pushpa Soti</option>
+              <option value="NCAT / Outreach Team">NCAT / Outreach Team</option>
+              <option value="Other Team Member">Other Team Member</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="bucketSelect">Which Bucket / Section?</label>
+            <select id="bucketSelect">
+              <option value="Auto-Detect / Mixed">Auto-Detect / General CIT File</option>
+              <option value="Official NRCS Final Report Template">Official NRCS Final Report Template (.docx)</option>
+              <option value="Texas State Economics (Sharma/Amin/Liu)">Texas State Economics (Sharma / Amin / Liu)</option>
+              <option value="Qulina Final 2025-26 Figures & Models">Qulina Final 2025–26 Figures / Bayesian / SEM</option>
+              <option value="PI Manuscripts / AGU / ESA / ASA">PI Manuscripts / AGU / ESA / ASA</option>
+              <option value="Section 7 Outputs & Attendance Counts">Section 7 Outputs / Field Day Counts / Media</option>
+              <option value="NOA / Budget / Equipment Disposition">NOA / Budget / Equipment Disposition</option>
+              <option value="Field Photos & Figures (508 Alt-Text)">Field Photos &amp; Charts</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="fileNoteInput">Context Note (Optional)</label>
+            <input type="text" id="fileNoteInput" placeholder="e.g. Found in school drive — 2024 Field Day sign-in..." />
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📂</div>
+          <div class="dropzone-title">Drag &amp; Drop Files Here — or Click to Browse School Folder</div>
+          <div class="dropzone-sub">Supports PDF, DOCX, XLSX, CSV, PPTX, ZIP, PNG, JPG, TXT · Chunked Cloud Transport (up to 120 MB/file)</div>
+          <input type="file" id="fileInput" multiple style="display:none;" />
+        </div>
+
+        <div class="upload-progress" id="uploadProgress">
+          <div id="uploadProgressText" style="font-size:0.83rem; font-weight:700; color:#14532d;">Uploading...</div>
+          <div class="upload-bar-bg"><div class="upload-bar-fill" id="uploadProgressFill"></div></div>
+        </div>
+
+        <div style="margin-top:1.15rem; padding-top:1rem; border-top:1px solid var(--border);">
+          <label class="field-label" for="quickNoteInput">💬 Or Fire Off a Quick Note / Language Snippet / Attendance Count (No File Needed)</label>
+          <div class="quick-note-row">
+            <input type="text" id="quickNoteInput" placeholder="e.g. April 2023 Field Day had 42 attendees; Farm 1–4 should be anonymized in public report..." />
+            <button type="button" class="btn btn-primary" id="btnSendNote">Send Note to War Room</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>📦 Live Dump Bin Queue (Synced Across All Devices)</h2>
+            <p class="lead">Every file or note dropped here is saved in Firebase. Tell Antigravity <em>"pull what I dropped in the CIT dump bin"</em> anytime to ingest new items.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnExportManifest">⬇️ Export JSON Manifest</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Item / File</th>
+                <th>Bucket</th>
+                <th>From</th>
+                <th>Note</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="dumpTableBody">
+              <tr><td colspan="7" style="text-align:center; color:var(--muted); padding:1.5rem;">Loading live dump bin...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 2: MISSING DOCS & REQUIRED LANGUAGE TRACKER
+         ========================================== -->
+    <section id="tracker-panel" class="view-panel">
+      <div class="callout callout-warn">
+        <strong>🎯 How to use this tab while browsing your school folders:</strong> Check off any item as soon as you find it and drop it in the Dump Bin (or paste the answer as a Quick Note). Your checkmarks sync live across devices so both you and Antigravity always know what’s left to hunt down.
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>📄 A. Missing Documents &amp; Files to Hunt Down</h2>
+              <p class="lead">Drop these in the Dump Bin as you find them in UTRGV folders or PI emails.</p>
+            </div>
+            <span class="tag tag-gold" id="docsLeftBadge">7 left</span>
+          </div>
+          <div id="missingDocsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>✍️ B. Required USDA Language, Counts &amp; Decisions</h2>
+              <p class="lead">Specific text, numbers, and compliance decisions required by Caroline Sherony's NRCS slides.</p>
+            </div>
+            <span class="tag tag-blue" id="langLeftBadge">7 left</span>
+          </div>
+          <div id="missingLangList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>➕ Add a Custom Item to Track Down</h2>
+            <p class="lead">Spot another document, quote, or USDA requirement during your 3:00 PM meeting? Add it here.</p>
+          </div>
+        </div>
+        <div class="quick-note-row">
+          <select id="customTrackGroup" style="max-width:220px;">
+            <option value="docs">Missing Document / File</option>
+            <option value="lang">Required Language / Decision</option>
+          </select>
+          <input type="text" id="customTrackText" placeholder="e.g. Get exact NCAT YouTube view counts from Kara Kroeger..." />
+          <button type="button" class="btn btn-primary" id="btnAddTrackItem">Add to Hunt List</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 3: OFFICIAL USDA 9-SECTION BLUEPRINT
+         ========================================== -->
+    <section id="blueprint-panel" class="view-panel">
+      <div class="callout">
+        <strong>🏛️ Source:</strong> Caroline Sherony (FPAC-NRCS, DC) — Official CIG Final Technical Report Guidance Slides. <strong>Golden Rule:</strong> Keep section walls strict (no results in Methods, no methods in Background), write in plain language assuming zero prior knowledge, and explicitly answer <strong>"How can farmers use this RIGHT NOW?"</strong>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Section-by-Section USDA-NRCS Map (Agreement NR213A750013G034)</h2>
+            <p class="lead">Final claim is paid only after both the Final Technical Report and Financial Reports are approved.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:18%;">NRCS Section</th>
+                <th style="width:28%;">Strict USDA Rule</th>
+                <th style="width:32%;">Already Ready From Our Files</th>
+                <th style="width:22%;">Still Needed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1–3. Cover, TOC, Exec Summary</strong></td>
+                <td>Must use official NRCS `.docx` template; standalone plain-language story.</td>
+                <td>Metadata, 5-year timeline (May 5, 2021 – Apr 15, 2026), 5-pillar farmer bottom line.</td>
+                <td>Official NRCS `.docx` template + NOA budget reconciliation.</td>
+              </tr>
+              <tr>
+                <td><strong>4. Project Background</strong></td>
+                <td>Short; <strong>driver only</strong> — zero post-start activities.</td>
+                <td>Semi-arid RGV climate (21.8" rain, 85% evap, &gt;90 days ≥100°F, 66% unirrigated, 91.5% Hispanic), 2012 USDA-ARS Weslaco closure void, Midwest mismatch.</td>
+                <td>Confirm original proposal problem paragraph if desired.</td>
+              </tr>
+              <tr>
+                <td><strong>5. Project Methods</strong></td>
+                <td><strong>How it got done ONLY</strong> — zero results or attendance counts.</td>
+                <td>4–7 EQIP farms split-plot design, 2 shared seed drills, 17 species, soil sampling evolution (0–5/5–10 → 0–15/15–30 → 0–30 cm), T10/T21 Water Observatory + 60/90d Hub trial, UAS ExG, vane traps/FAW, 24 interviews.</td>
+                <td>Qulina's final 2025–26 SEM/NMDS method details.</td>
+              </tr>
+              <tr>
+                <td><strong>6. Results &amp; Discussion</strong></td>
+                <td><strong>Longest section</strong>; organize strictly by <strong>Original 3 Objectives</strong>; summarize published work + link DOIs; bold focus on <strong>how farmers use it RIGHT NOW</strong>.</td>
+                <td>All 6 UTRGV theses extracted with page numbers (Zapsas, Gautam, Pilco, Garcia Patlan, Fajemisin + 2 DOIs, Feldman) + Sharma 2024 + 2021–2025 Semi-Annual field observations (Machac 24 grazing assessments, Teplicek weed suppression).</td>
+                <td>Qulina final Bayesian/SEM figures, TXST PDFs (Sharma/Amin/Liu), AGU/ESA summaries.</td>
+              </tr>
+              <tr>
+                <td><strong>7. Outputs (List)</strong></td>
+                <td><strong>List only</strong> (where, when, what, who, counts/clicks/visits/circulation).</td>
+                <td>6 UTRGV theses, 2 Fajemisin DOIs, 30+ conferences/talks, <em>The Guardian</em>, <em>Texas Tribune</em>, <em>The Heat Will Kill You First</em>, Nov 2021 Field Day (33), Hispanic Farmers Conf video (121), 3 career placements (USDA-ARS, TAMFS, CSU PhD).</td>
+                <td>Exact attendance for 2023/2024 Field Days, NCAT video views, webpage clicks, handout circulation.</td>
+              </tr>
+              <tr>
+                <td><strong>8. Project Impacts</strong></td>
+                <td>Conservation-specific downstream impact + direct feedback to NRCS tech notes, payment schedules &amp; practices.</td>
+                <td>Clear evidence for NRCS to clarify <strong>cattle grazing termination</strong> &amp; semi-arid cover-crop windows; neighbor spillover + dryland cost-avoidance; early pore-structure shifts.</td>
+                <td>Confirm media links to email to <code>nrcscig@usda.gov</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>9. Appendices</strong></td>
+                <td>Keep Sec. 6 lean; reference every appendix in text + include Appendix TOC.</td>
+                <td>17-species RGV Planting Calendar &amp; Seed Vendors; Year 3 Summary Sheet; Complete Thesis/DOI Access Directory.</td>
+                <td>Confirm final raw tables/figures to place in Appendices.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>♿ Mandatory Section 508 Accessibility Gate (Must Pass BOTH Word &amp; Adobe)</h2>
+            <p class="lead">Every final file we export will be audited against all 6 NRCS checks before submission.</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="callout" style="margin:0;"><strong>1. Tagged Structure:</strong> Proper Word Headings (H1/H2/H3), lists, and Reading Order engaged.</div>
+          <div class="callout" style="margin:0;"><strong>2. Alt Text Everywhere:</strong> Concise descriptive alt text on every figure, chart, and field photo.</div>
+          <div class="callout" style="margin:0;"><strong>3. Simple Tables Only:</strong> Defined header rows on every table; <strong>zero nested tables</strong>.</div>
+          <div class="callout" style="margin:0;"><strong>4. Color + Patterns:</strong> Charts &amp; tables pair color with hatching, shapes, or high-contrast labels.</div>
+          <div class="callout" style="margin:0;"><strong>5. Captions &amp; Refs:</strong> Every figure, table, and photo numbered, captioned, and cited in text.</div>
+          <div class="callout" style="margin:0;"><strong>6. Copyright Safe:</strong> Summarize published papers &amp; link DOIs — never paste journal figures without permission.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         TAB 4: PAPERS FIREWALL (IN HAND VS EXCLUDE)
+         ========================================== -->
+    <section id="papers-panel" class="view-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>✅ Verified Direct CIT (`NR213A750013G034`) Papers &amp; Reports Already In Hand</h2>
+            <p class="lead">All 6 UTRGV graduate theses (604 pages) and all 2021–2025 semi-annual reports are already extracted in <code>usda_reports/</code> — no need to re-upload these!</p>
+          </div>
+          <span class="tag tag-green">6 Theses · 6 Semi-Annual Reports · 2 DOIs</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pillar</th>
+                <th>Author &amp; Year</th>
+                <th>Title / Venue</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag tag-blue">Hydrology</span></td>
+                <td><strong>Manish Gautam (2023)</strong></td>
+                <td><em>Soil Moisture Dynamics in Cover Cropping Systems: From Local to Global Scales</em> (M.S., UTRGV)</td>
+                <td><span class="tag tag-green">✅ PDF Extracted</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-blue">Hydraulics</span></td>
+                <td><strong>Fabrizio Javier Pilco (2025)</strong></td>
+                <td><em>Cover Crop-Induced Improvements to Soil Hydraulic Properties &amp; Termination Time</em> (M.S., UTRGV)</td>
+                <td><span class="tag tag-green">✅ PDF Extracted</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-green">Soil Health</span></td>
+                <td><strong>Daphne Zapsas (2023)</strong></td>
+                <td><em>Comparative Analysis of Soil Properties, Microbial Community Composition &amp; Yield Responses</em> (M.S., UTRGV)</td>
+                <td><span class="tag tag-green">✅ PDF Extracted</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-gold">Agronomy / UAS</span></td>
+                <td><strong>Carlos A. Garcia Patlan (2024)</strong></td>
+                <td><em>Utilizing UAS &amp; Computer Software to Assess Cover Crop Effects on Volumetric Mass &amp; Height</em> (M.S., UTRGV)</td>
+                <td><span class="tag tag-green">✅ PDF Extracted</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-gold">Entomology</span></td>
+                <td><strong>Adegboyega Fajemisin (2023)</strong></td>
+                <td><em>Cover Crops Influence Arthropod Community Dynamics</em> (M.S., UTRGV) + DOIs <code>10.1007/s10661-023-10972-w</code> &amp; <code>10.3390/insects14020177</code></td>
+                <td><span class="tag tag-green">✅ PDF + 2 DOIs</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-green">Social-Ecological</span></td>
+                <td><strong>Mackenzie K. Feldman (2024)</strong></td>
+                <td><em>Assessing Cover Crop Adoption Factors in the RGV Through a Social-Ecological Perspective</em> (M.S., UTRGV)</td>
+                <td><span class="tag tag-green">✅ PDF Extracted</span></td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-blue">Timeline &amp; EQIP</span></td>
+                <td><strong>UTRGV CIT Team (2021–2025)</strong></td>
+                <td>All Semi-Annual Reports (<code>SA1-22</code>, <code>SA2-22</code>, <code>SA1-23</code>, <code>SA2-23</code>, <code>Jan–Jun 2024</code>, <code>Jul–Dec 2024</code>, <code>SA1-25</code>) + Year 3 Summary Sheet</td>
+                <td><span class="tag tag-green">✅ 100% Complete</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:#fecaca;">
+        <div class="card-header">
+          <div>
+            <h2 style="color:var(--red);">🚫 Strict Grant Firewall — DO NOT Mix Into Dryland CIT Results</h2>
+            <p class="lead">Keep these separate so NRCS reviewers never question grant attribution.</p>
+          </div>
+          <span class="tag tag-red">Exclude / Label Carefully</span>
+        </div>
+        <div class="callout callout-red" style="margin-bottom:0.65rem;">
+          <strong>⚠️ Pandey, Liu, Racelis &amp; Soti (2025)</strong> (<em>Agroecology &amp; Sustainable Food Systems</em>) — Cites <code>NR213A750013G034</code>, <strong>but</strong> field data is from <em>irrigated organic vegetable farms</em>, not the dryland commodity CIT trials. Only mention if explicitly labeled as a complementary irrigated-organic comparison.
+        </div>
+        <ul style="margin:0.5rem 0 0 1.2rem; font-size:0.86rem; color:var(--ink);">
+          <li><strong>Kasper et al.</strong> — Earlier SSHI organic vegetable cover crop &amp; nodulation studies.</li>
+          <li><strong>Soti, Rai, Garcia, Kariyat &amp; Racelis</strong> — Land-leveling soil microbial recovery study.</li>
+          <li><strong>Katie Lavallee</strong> — Native seed germination / native cover crop trials (unless co-funded).</li>
+          <li><strong>Unrelated Lab Grants</strong> — Project Cool Schools, W.K. Kellogg Hub, BFRDP, Silverleaf Nightshade, Civic Ag.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- Firebase SDK + Shared Staff Auth -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="../shared/staff_auth.js?v=2"></script>
+  <script src="app.js?v=20261215a"></script>
+</body>
+</html>
