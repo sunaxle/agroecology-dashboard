@@ -22,7 +22,7 @@
   const DEFAULT_DOCS = [
     { id: 'doc_template', title: 'Official NRCS Final Technical Report Word Template (.docx)', meta: 'Needed for Sections 1–3 boilerplate & official layout (ask Dr. Racelis / NRCS technical contact).' },
     { id: 'doc_noa_budget', title: 'Final Financial Spend Report (Budget Reconciled: $1,899,545 Fed + $914,038 Match)', meta: 'Original budget reconciled from 03/16/2021 Revised Budget Narrative; still need final actual-spend & cumulative EQIP totals from Dahlia/Mari Perez.' },
-    { id: 'doc_txst_pdfs', title: 'Texas State Economics PDFs (Anup Sharma 2024, Bonny Amin 2025, Pravti + Dr. Liu 2025 Interviews)', meta: 'Full PDFs + 4-farm exit interview summary from Dr. Xiangping Liu.' },
+    { id: 'doc_txst_pdfs', title: 'Bonny Amin (2025) Thesis PDF — [✅ Dr. Liu Exit Interviews, Anup Sharma PDF & Prapti/Pandey Confirmations Received!]', meta: 'Dr. Liu 2025 4-farm exit interviews & Anup Sharma (2024, 51 pp.) folded into Live Draft v6; just need Bonny Amin 2025 PDF downloaded from her email.' },
     { id: 'doc_qulina_final', title: 'Qulina Rai Final 2025–2026 Synthesis Outputs', meta: '4-year Bayesian Organic Matter figures, SEM/NMDS outputs, and final Ward Labs tables.' },
     { id: 'doc_agu_esa', title: 'ESA 2025 (Anai Cruz) & ASA 2024 (Olivia Starkweather) Slides/Abstracts — [✅ AGU 2024 & 2025 Received from Brad!]', meta: 'Dr. Christoffersen AGU 2024/2025 abstracts, 4-yr summary & AGU Eos DOI received and folded into Live Draft v3; still need ESA 2025 & ASA 2024 from Dr. Soti.' },
     { id: 'doc_feldman_ms', title: 'Mackenzie Feldman et al. (Oct 2025) Manuscript & Status', meta: 'Agriculture and Human Values submission PDF & publication status.' },
