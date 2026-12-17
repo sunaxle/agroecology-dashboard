@@ -25,7 +25,7 @@
     { id: 'doc_txst_pdfs', title: 'Bonny Amin (2025) Thesis PDF — [✅ Dr. Liu Exit Interviews, Anup Sharma PDF & Prapti/Pandey Confirmations Received!]', meta: 'Dr. Liu 2025 4-farm exit interviews & Anup Sharma (2024, 51 pp.) folded into Live Draft v6; just need Bonny Amin 2025 PDF downloaded from her email.' },
     { id: 'doc_qulina_final', title: 'Qulina Rai Final 2025–2026 Synthesis Outputs', meta: '4-year Bayesian Organic Matter figures, SEM/NMDS outputs, and final Ward Labs tables.' },
     { id: 'doc_agu_esa', title: 'ESA 2025 (Anai Cruz) & ASA 2024 (Olivia Starkweather) Slides/Abstracts — [✅ AGU 2024 & 2025 Received from Brad!]', meta: 'Dr. Christoffersen AGU 2024/2025 abstracts, 4-yr summary & AGU Eos DOI received and folded into Live Draft v3; still need ESA 2025 & ASA 2024 from Dr. Soti.' },
-    { id: 'doc_feldman_ms', title: 'Mackenzie Feldman et al. (Oct 2025) Manuscript & Status', meta: 'Agriculture and Human Values submission PDF & publication status.' },
+    { id: 'doc_feldman_ms', title: 'Mackenzie Feldman et al. — [✅ Accepted / In Press Dec 2026, Ag & Human Values!]', meta: 'Confirmed accepted Dec 16, 2026 (not yet published; waiting on Dr. Anna Erwin for DOI/exact proof status). Second water-focused manuscript planned for 2027.' },
     { id: 'doc_equip_disp', title: 'Equipment Disposition Sign-Off ($222k Identified: 2 Grain Drills $95k + METER Observatory/HYPROP $127k)', meta: 'Exact items pulled from Revised Budget Narrative; confirm closeout disposition status with UTRGV OSP.' }
   ];
 
